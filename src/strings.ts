@@ -69,7 +69,7 @@ export const STRINGS = {
         bossFight: 'Boss fight',
         bossDefeated: 'Boss defeated!',
         tentaclesGrow: 'Another tentacle!',
-        tentaclesGrowDetail: (reach: number) => `Now they grab ${reach} at once`,
+        tentaclesGrowDetail: (reach: number) => `Your Tentacles grab up to ${reach} creatures`,
     },
     /** Ability names, their keys on the ability bar, and how the unlock notice says to use them. */
     abilities: {

@@ -283,6 +283,16 @@ export class GameScene extends Phaser.Scene {
         return { x: x - displayWidth / 2, y: y - displayHeight, width: displayWidth, height: displayHeight };
     }
 
+    /** Where the cats sitting on the floor are, so the HUD can fade what they sit behind. */
+    sittingCatBounds(): Rect[] {
+        return this.activeObjects()
+            .filter((object) => object.waitedMs !== null)
+            .map((cat) => {
+                const { x, y, width, height } = cat.getBounds();
+                return { x, y, width, height };
+            });
+    }
+
     create(): void {
         // The scene object is reused on restart, so reset everything here.
         this.run = new Run();

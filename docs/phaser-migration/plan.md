@@ -59,6 +59,7 @@ The game moves from p5.js to **Phaser 4 + TypeScript**, and its interface is reb
 - **Bottom left: ability bar.**
   - One slot per ability (Dash included), each with its keycap, icon and a cooldown that sweeps round the slot.
   - Locked abilities are hidden, and their slot pops in when unlocked.
+  - It fades while the mimic or a cat sitting on the floor is behind it.
 - **Boss bar:** top centre, with the boss's name and one segment per hit.
 - **Feedback:**
   - Hearts shake when one is lost.
@@ -179,6 +180,7 @@ These are fixes to oversights and changes agreed while playing the rewrite; ever
 - **Difficulty** (the same pass): drop speed and spawn rate grow 5% per zone to the start of Floor 5 (twice the start), then 2.5% per zone. The game is meant to be endless, getting harder until the player can't keep up; it still does, about half as steeply after Floor 5 (`difficulty` in `src/rules/progression.ts`).
 - **Hazards** (the same pass) appear anywhere across the width, even right over the mimic: dodging them is the player's job. The p5 game nudged them at least 80 px from the mimic's centre, which kept them off a mimic standing still but not clear of the chest. Even without it there is time to get away: on Floor 6 a fireball takes at least 0.6 s to reach the chest, and running clear about 0.2 s.
 - **Level achievements** (the same pass) moved with the new levelling: Veteran Level 6 (was 5), about Floor 5 as before; Apex Mimic Level 10 (was 6), about Floor 10, alongside Score Legend, so the gold stays hard to get.
+- **The boss's flinch** (the same pass): a Shadow Bolt hit still stops the boss while its hit animation plays (about 0.6 s), but it doesn't flinch again during that, nor for 1.5 s of play after it recovers; those hits still hurt it. In the p5 game every hit started a new flinch, and bolts come four times a second, so a stream of them held the boss still until it died. Shadow Bolt's cooldown is unchanged (`BossFlinch` in `src/rules/boss.ts`).
 - **Deliberately unchanged:**
   - Shadow Bolt still destroys shinies and power-ups (shoot carefully).
   - Touching a cat waiting on the floor still kills it.
@@ -199,7 +201,7 @@ These are fixes to oversights and changes agreed while playing the rewrite; ever
 ### Later (not in this migration)
 
 - New 16:9 backgrounds, character sprites, and possibly the animated mimic sets in `unused-assets/mimic/`.
-- Balance tuning after the swap: levelling, growth, the difficulty curve, hazard placement and the level achievements are done (§3.9). Still to look at: the tighter catch window with side hits, and the bosses.
+- Balance tuning after the swap: levelling, growth, the difficulty curve, hazard placement and the level achievements are done (§3.9). Still to look at: the tighter catch window with side hits, and the rest of the boss fight (its flinch is done).
 - Gamepad support.
 
 ## 4. Technical approach
