@@ -438,7 +438,7 @@ Worked through with the owner after the review, one item at a time. Status on 20
 
 - **R-3:** the manual pass in Firefox and Safari, and on a high-refresh display, which also settles F-9.
 - **A later release:** `DELETE_P5_SAVES` on, once rolling back to the p5.js version is no longer on the table (R-2).
-- **A-8, the balance pass:** levelling, growth, the difficulty curve, hazard placement and the level achievements are done (plan §3.9). Still to look at: the tighter catch window with side hits, and the rest of the boss fight (its flinch is done).
+- **A-8, the balance pass:** levelling, growth, the difficulty curve, hazard placement and the achievement goals are done (plan §3.9). Still to look at: the tighter catch window with side hits, and the rest of the boss fight (its flinch is done).
 - **A-6:** only if `GameScene` grows.
 
 ### Decided against, for now
