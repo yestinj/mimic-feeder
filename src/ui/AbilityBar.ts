@@ -45,11 +45,11 @@ interface Slot {
 /**
  * One slot per unlocked ability, left to right from (x, y): icon, keycap and
  * a cooldown that sweeps round the slot. A new slot pops in with a glow. The
- * bar fades while the mimic is behind it.
+ * bar fades while the mimic or a sitting cat is behind it.
  */
 export class AbilityBar extends Phaser.GameObjects.Container {
     private readonly slots = new Map<Ability, Slot>();
-    private faded = false;
+    private fadedNow = false;
 
     constructor(scene: Phaser.Scene, x: number, y: number) {
         super(scene, x, y);
@@ -78,11 +78,16 @@ export class AbilityBar extends Phaser.GameObjects.Container {
         return { x: this.x, y: this.y - SLOT / 2, width, height: SLOT + 24 };
     }
 
+    /** Whether it's faded (something behind it). */
+    get faded(): boolean {
+        return this.fadedNow;
+    }
+
     setFaded(faded: boolean): void {
-        if (faded === this.faded) {
+        if (faded === this.fadedNow) {
             return;
         }
-        this.faded = faded;
+        this.fadedNow = faded;
         this.scene.tweens.add({ targets: this, alpha: faded ? FADED_ALPHA : 1, duration: MOTION.normal });
     }
 

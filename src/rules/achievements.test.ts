@@ -27,10 +27,10 @@ const byId = (id: string) => {
 const ids = (list: readonly { id: string }[]): string[] => list.map((entry) => entry.id);
 
 describe('achievements', () => {
-    it('keeps the p5 game\'s 32 and adds five secret ones, with unique ids', () => {
-        expect(ACHIEVEMENTS).toHaveLength(37);
+    it('keeps the p5 game\'s 32 and adds Boss Breaker and five secret ones, with unique ids', () => {
+        expect(ACHIEVEMENTS).toHaveLength(38);
         expect(ACHIEVEMENTS.filter((entry) => entry.secret)).toHaveLength(5);
-        expect(new Set(ids(ACHIEVEMENTS)).size).toBe(37);
+        expect(new Set(ids(ACHIEVEMENTS)).size).toBe(38);
         expect(TIER_POINTS).toEqual({ bronze: 25, silver: 50, gold: 100 });
     });
 
@@ -80,8 +80,29 @@ describe('achievements', () => {
     });
 
     it('measures milestones on a single run, through the bests', () => {
-        const bests = bestsWith(noBests, { score: 3000, floor: 3, zone: 1, level: 5, playTimeMs: 200_000, totals: emptyTotals() });
+        const bests = bestsWith(noBests, { score: 4000, floor: 3, zone: 1, level: 8, playTimeMs: 200_000, totals: emptyTotals() });
         expect(ids(newlyEarned({}, emptyTotals(), bests))).toEqual(['dungeon_explorer', 'survivor', 'high_score', 'level_up']);
+    });
+
+    it('sets the milestone goals for the balance pass: silver for about Floor 7, gold for Floor 10 and beyond', () => {
+        const milestones = ['high_score', 'level_up', 'dungeon_delver', 'abyss_walker', 'apex_mimic', 'legend_score'];
+        const earned = (floor: number, level: number, score: number): string[] =>
+            ids(newlyEarned({}, emptyTotals(), bestsWith(noBests, { score, floor, zone: 1, level, playTimeMs: 0, totals: emptyTotals() })))
+                .filter((id) => milestones.includes(id));
+        expect(earned(6, 7, 3999)).toEqual([]);
+        expect(earned(7, 8, 4000)).toEqual(['high_score', 'level_up', 'dungeon_delver']);
+        expect(earned(9, 11, 7499)).toEqual(['high_score', 'level_up', 'dungeon_delver']);
+        expect(earned(10, 12, 7500)).toEqual(milestones);
+    });
+
+    it('rewards the first boss (bronze), three (silver) and ten (gold), counted across runs', () => {
+        const bossIds = (bossesDefeated: number): string[] =>
+            ids(newlyEarned({}, { ...emptyTotals(), bossesDefeated }, noBests)).filter((id) => byId(id).stat === 'bosses');
+        expect(bossIds(1)).toEqual(['boss_hunter']);
+        expect(bossIds(2)).toEqual(['boss_hunter']);
+        expect(bossIds(3)).toEqual(['boss_hunter', 'boss_breaker']);
+        expect(bossIds(10)).toEqual(['boss_hunter', 'boss_breaker', 'boss_slayer']);
+        expect(['boss_hunter', 'boss_breaker', 'boss_slayer'].map((id) => byId(id).tier)).toEqual(['bronze', 'silver', 'gold']);
     });
 
     it('skips what is already unlocked', () => {
@@ -89,7 +110,7 @@ describe('achievements', () => {
         expect(ids(newlyEarned({}, totals, noBests))).toEqual(['first_blood']);
         expect(newlyEarned({ first_blood: '2026-11-11T00:00:00.000Z' }, totals, noBests)).toEqual([]);
         expect(unlockedCount({ first_blood: 'x', not_an_achievement: 'y' })).toBe(1);
-        expect(pointsEarned({ first_blood: 'x', boss_hunter: 'x', flawless_hunt: 'x', not_an_achievement: 'y' })).toBe(25 + 50 + 100);
+        expect(pointsEarned({ first_blood: 'x', boss_breaker: 'x', flawless_hunt: 'x', not_an_achievement: 'y' })).toBe(25 + 50 + 100);
     });
 
     it('caps progress at the goal and only shows it for counted, non-secret ones', () => {

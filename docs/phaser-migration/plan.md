@@ -59,6 +59,7 @@ The game moves from p5.js to **Phaser 4 + TypeScript**, and its interface is reb
 - **Bottom left: ability bar.**
   - One slot per ability (Dash included), each with its keycap, icon and a cooldown that sweeps round the slot.
   - Locked abilities are hidden, and their slot pops in when unlocked.
+  - It fades while the mimic or a cat sitting on the floor is behind it.
 - **Boss bar:** top centre, with the boss's name and one segment per hit.
 - **Feedback:**
   - Hearts shake when one is lost.
@@ -136,7 +137,7 @@ The game moves from p5.js to **Phaser 4 + TypeScript**, and its interface is reb
 - **Tabs:** Bronze, Silver and Gold (the p5 game's Early, Mid and Late tiers), and Secret. The grind ones come sooner now that they count across runs. The screen opens from the title and pause menus, and with K straight over the run (closing it goes back to play).
 - **The score reward stays** (+25, +50 or +100).
 - **Unlocking:** a notice with the medal, its name and points. Anything unlocked since the screen was last opened is marked "New" there, with a dot on its tab, and the screen opens on the first tab with something new. A save that has already earned achievements it doesn't have (from runs played before they existed, or after a goal is lowered) unlocks them quietly when it loads, without notices or points.
-- **Goals tuned in M4d** against what a steady run earns (each level needs twice the experience of the last, so levels nearly stop after about Floor 7): Veteran Level 5 (was 8), Apex Mimic Level 6 (was 12), Score Chaser 2,500 (was 5,000), Score Legend 5,000 (was 20,000, and renamed from Legend Score), Long Haul 15 minutes (was 30), Iron Stomach 2,500 things (was 300), Boss Slayer 10 bosses (was 3), Tentacle Tactician 30 uses (was 50), Tentacle Overlord 100 (was 150). The results screen shows what was unlocked in the run (M4a).
+- **Goals tuned in M4d** against what a steady run earned then (each level needed twice the experience of the last, so levels nearly stopped after about Floor 7; the balance pass changed that and moved the milestone goals again, §3.9): Veteran Level 5 (was 8), Apex Mimic Level 6 (was 12), Score Chaser 2,500 (was 5,000), Score Legend 5,000 (was 20,000, and renamed from Legend Score), Long Haul 15 minutes (was 30), Iron Stomach 2,500 things (was 300), Boss Slayer 10 bosses (was 3), Tentacle Tactician 30 uses (was 50), Tentacle Overlord 100 (was 150). The results screen shows what was unlocked in the run (M4a).
 
 ### 3.7 Settings
 
@@ -175,6 +176,11 @@ These are fixes to oversights and changes agreed while playing the rewrite; ever
   - Food is eaten only when it comes in over the rim: its bottom edge reaches the mouth (the top 30% of the chest), as when it drops in or the mimic jumps up into it. The p5 game also ate food that merely reached the mouth band, so running into tall creatures from the side usually counted as eating.
   - Anything that meets the chest lower down is a side hit: the creature is destroyed and, like food hitting the floor, it costs a life. The p5 game destroyed it for free.
 - **Tentacles** keep their promise. The chains reach their targets in 0.18 s (was 0.5 s), and from the moment Z is pressed the creatures they're going for are claimed: they can't land or hit the side of the chest, and one that reaches the floor first waits there for its chain. In the p5 game a target kept falling while the chain reached it, so it could land first and cost a life. The 1 s pull into the mouth is unchanged. This makes Tentacles a dependable save; the 3 s cooldown, and the chains going for the creatures nearest the mimic rather than the ones about to land, keep it a judgement call (agreed while reviewing the migration; `src/game/Tentacles.ts`).
+- **Levelling and growth** (the balance pass after the swap): each level needs 100 more experience than the last (100, 200, 300…) instead of twice as much. Levelling used to stop at about level 6 by Floor 7; now a steady player keeps levelling all the way down, more slowly the deeper they go (about level 10 by Floor 10 and 14 by Floor 20). Speed still grows 5% with every level. Size grows to about twice the start (1.98×, at level 15). The Tentacles still unlock at level 5, which now comes around the start of Floor 3 instead of Floor 5 (kept on purpose), and grab up to six (at level 9). Jump stops at level 7 (1.19× the take-off speed, 1.42× the height): with a full-grown chest, much more would take a double jump to the top of the screen (`src/rules/run.ts`, `src/rules/abilities.ts`).
+- **Difficulty** (the same pass): drop speed and spawn rate grow 5% per zone to the start of Floor 5 (twice the start), then 2.5% per zone. The game is meant to be endless, getting harder until the player can't keep up; it still does, about half as steeply after Floor 5 (`difficulty` in `src/rules/progression.ts`).
+- **Hazards** (the same pass) appear anywhere across the width, even right over the mimic: dodging them is the player's job. The p5 game nudged them at least 80 px from the mimic's centre, which kept them off a mimic standing still but not clear of the chest. Even without it there is time to get away: on Floor 6 a fireball takes at least 0.6 s to reach the chest, and running clear about 0.2 s.
+- **Achievement goals** (the same pass): with the new levelling, a first run on the preview reached Floor 6 and earned five silvers, so the milestones moved deeper. Silvers now ask for a good run to about Floor 7, golds for Floor 10 and beyond: Dungeon Delver Floor 7 (was 5), Veteran Level 8 (was 5), Score Chaser 4,000 (was 2,500), Diamond Collector 10 diamonds (was 5), Abyss Walker Floor 10 (was 8), Apex Mimic Level 12 (was 6), Score Legend 7,500 (was 5,000). A steady player reaches Veteran at about Floor 7, and Apex Mimic and Score Legend around Floors 14–15; rescuing cats gets there sooner. Boss Hunter (the first boss) moved to bronze, and a new silver, Boss Breaker, asks for three bosses across runs, between it and Boss Slayer's ten (the silver tab had no room for a thirteenth card). Achievements already unlocked stay unlocked.
+- **The boss's flinch** (the same pass): a Shadow Bolt hit still stops the boss while its hit animation plays (about 0.6 s), but it doesn't flinch again during that, nor for 1.5 s of play after it recovers; those hits still hurt it. In the p5 game every hit started a new flinch, and bolts come four times a second, so a stream of them held the boss still until it died. Shadow Bolt's cooldown is unchanged (`BossFlinch` in `src/rules/boss.ts`).
 - **Deliberately unchanged:**
   - Shadow Bolt still destroys shinies and power-ups (shoot carefully).
   - Touching a cat waiting on the floor still kills it.
@@ -195,7 +201,7 @@ These are fixes to oversights and changes agreed while playing the rewrite; ever
 ### Later (not in this migration)
 
 - New 16:9 backgrounds, character sprites, and possibly the animated mimic sets in `unused-assets/mimic/`.
-- Balance tuning after the swap: experience and levelling (each level needs twice the experience of the last, so levels nearly stop after about Floor 7), and the mimic growing 5% per level without limit. The level and score achievements were tuned to the current curve in M4d and would need another look with it.
+- Balance tuning after the swap: levelling, growth, the difficulty curve, hazard placement and the achievement goals are done (§3.9). Still to look at: the tighter catch window with side hits, and the rest of the boss fight (its flinch is done).
 - Gamepad support.
 
 ## 4. Technical approach

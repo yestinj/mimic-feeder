@@ -14,16 +14,26 @@ export const BASE_DROP_SPEED = 120;
 /** Spawn interval at level 1, in 60 fps frames (2.75 s), and its floor. */
 const BASE_SPAWN_FRAMES = 165;
 const MIN_SPAWN_FRAMES = 10;
+/**
+ * Difficulty grows 5% per level up to the start of Floor 5 (level 21, twice
+ * the start), then half as fast. It never stops: the game is endless and
+ * gets harder until the player can't keep up.
+ */
 const DIFFICULTY_PER_LEVEL = 0.05;
+const SLOWER_FROM_FLOOR = 5;
+const LATER_DIFFICULTY_PER_LEVEL = 0.025;
 
 /** The run's level number: Floor 1 Zone 1 is level 1, Floor 2 Zone 1 is level 6. */
 export function gameLevel(floor: number, zone: number): number {
     return (floor - 1) * ZONES_PER_FLOOR + zone;
 }
 
-/** Difficulty multiplier: +5% per level. */
+/** Difficulty multiplier: +5% per level to Floor 5 Zone 1, then +2.5%. */
 export function difficulty(level: number): number {
-    return 1 + (level - 1) * DIFFICULTY_PER_LEVEL;
+    const slowerFrom = gameLevel(SLOWER_FROM_FLOOR, 1);
+    const early = Math.min(level, slowerFrom) - 1;
+    const later = Math.max(0, level - slowerFrom);
+    return 1 + early * DIFFICULTY_PER_LEVEL + later * LATER_DIFFICULTY_PER_LEVEL;
 }
 
 /** Fall speed for a level, reference px/s, before each object's own variation. */

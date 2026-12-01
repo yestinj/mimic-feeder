@@ -4,7 +4,7 @@ import { onProfileChange } from '../profile';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../config';
 import { floorTitle } from '../rules/floors';
 import { formatScore } from '../rules/format';
-import { GROWTH, type Run, type RunEvent } from '../rules/run';
+import { GROWTH, GROWTH_UNTIL_LEVEL, type Run, type RunEvent } from '../rules/run';
 import { STRINGS } from '../strings';
 import { PRACTICE_FLOOR, markReady, setNoticesView } from '../testHook';
 import { COLOURS, MOTION, SPACE, TEXT_COLOURS, TYPE } from '../theme';
@@ -91,7 +91,7 @@ export class HudScene extends Phaser.Scene {
         this.abilityBar.sync(game.abilityStates(), false);
         this.bossBar = new BossBar(this, DESIGN_WIDTH / 2, 24);
         this.judgmentPanel = new JudgmentPanel(this);
-        setNoticesView(() => ({ ...this.notifications.counts, judgmentSeen: this.judgmentPanel.seen }));
+        setNoticesView(() => ({ ...this.notifications.counts, judgmentSeen: this.judgmentPanel.seen, barFaded: this.abilityBar.faded }));
         // The HUD is paused exactly while an overlay is over the run (and through the resume countdown):
         // its notices and the judgment's panels hide, so the overlay never shares the screen with them.
         const setCovered = (covered: boolean): void => {
@@ -159,7 +159,9 @@ export class HudScene extends Phaser.Scene {
     override update(): void {
         // Cooldowns change every frame; everything else waits for the game's events.
         this.abilityBar.sync(this.playfield.abilityStates(), true);
-        this.abilityBar.setFaded(overlaps(this.playfield.mimicBounds(), this.abilityBar.bounds()));
+        const bar = this.abilityBar.bounds();
+        const behindBar = [this.playfield.mimicBounds(), ...this.playfield.sittingCatBounds()];
+        this.abilityBar.setFaded(behindBar.some((rect) => overlaps(rect, bar)));
         this.fadeBlocksUnderBoss();
     }
 
@@ -289,9 +291,11 @@ export class HudScene extends Phaser.Scene {
             case 'catWarning':
                 this.notifications.judgmentWarning(STRINGS.judgment.warningTitle, STRINGS.judgment.warningDetail);
                 break;
-            case 'levelUp':
-                this.notifications.toast(STRINGS.notices.levelUp(event.level), STRINGS.notices.levelUpDetail(percentGain(GROWTH.speed), percentGain(GROWTH.size)), 'levelUp');
+            case 'levelUp': {
+                const sizeGain = event.level <= GROWTH_UNTIL_LEVEL.size ? percentGain(GROWTH.size) : 0;
+                this.notifications.toast(STRINGS.notices.levelUp(event.level), STRINGS.notices.levelUpDetail(percentGain(GROWTH.speed), sizeGain), 'levelUp');
                 break;
+            }
             case 'extraLife':
                 this.notifications.toast(STRINGS.notices.extraLife, STRINGS.notices.extraLifeDetail(formatScore(this.run.eaten.human)));
                 break;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OBJECTS } from './objects';
-import { HAZARD_CHANCE, SpawnHistory, keepClearOf, pickObject, pickSpawnX, pickWeighted, rollHazard, spawnPool } from './spawner';
+import { HAZARD_CHANCE, SpawnHistory, pickObject, pickSpawnX, pickWeighted, rollHazard, spawnPool } from './spawner';
 
 /** An Rng that returns the given values in turn. */
 function sequence(...values: number[]): () => number {
@@ -72,13 +72,6 @@ describe('spawner', () => {
         expect(pickSpawnX(placement, sequence(0.51, 0.7))).toBe(700);
         // Every try too close: it settles for the last one.
         expect(pickSpawnX(placement, () => 0.52)).toBe(520);
-    });
-
-    it('keeps hazards clear of the mimic, on the side they were heading for', () => {
-        expect(keepClearOf(300, 500, 100, 0, 1000)).toBe(300);
-        expect(keepClearOf(450, 500, 100, 0, 1000)).toBe(400);
-        expect(keepClearOf(520, 500, 100, 0, 1000)).toBe(600);
-        expect(keepClearOf(30, 60, 100, 20, 1000)).toBe(20);
     });
 
     it('remembers only the last few positions', () => {

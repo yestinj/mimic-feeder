@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIRST_LEVEL_XP, HUMANS_PER_EXTRA_LIFE, Run, START_LIVES } from './run';
+import { FIRST_LEVEL_XP, GROWTH, GROWTH_UNTIL_LEVEL, HUMANS_PER_EXTRA_LIFE, Run, START_LIVES } from './run';
 import { CREATURES_PER_ZONE } from './progression';
 
 describe('Run', () => {
@@ -16,7 +16,7 @@ describe('Run', () => {
         expect([run.score, run.xp, run.eaten.elf, run.creaturesEaten]).toEqual([20, 20, 1, 1]);
     });
 
-    it('levels up at 100 XP, doubles the next requirement and carries XP over', () => {
+    it('levels up at 100 XP, needs 100 more for the next level and carries XP over', () => {
         const run = new Run();
         for (let i = 0; i < 4; i++) {
             run.eat('elf');
@@ -35,8 +35,17 @@ describe('Run', () => {
         run.collect('diamond');
         run.collect('diamond');
         run.collect('diamond');
-        // 390 XP: 100 for level 2, 200 for level 3, 90 left towards 400.
-        expect([run.level, run.xp, run.xpToNext]).toEqual([3, 90, 400]);
+        // 390 XP: 100 for level 2, 200 for level 3, 90 left towards 300.
+        expect([run.level, run.xp, run.xpToNext]).toEqual([3, 90, 300]);
+    });
+
+    it('keeps levelling: level 10 takes 4,500 XP in all', () => {
+        const run = new Run();
+        // 45 diamonds at 100 each: 100 + 200 + … + 900 = 4,500.
+        for (let i = 0; i < 45; i++) {
+            run.collect('diamond');
+        }
+        expect([run.level, run.xp, run.xpToNext]).toEqual([10, 0, 1000]);
     });
 
     it('grows the mimic 5% in speed and size and 3% in jump per level', () => {
@@ -45,6 +54,20 @@ describe('Run', () => {
         expect(run.growth.speed).toBeCloseTo(1.1025);
         expect(run.growth.size).toBeCloseTo(1.1025);
         expect(run.growth.jump).toBeCloseTo(1.0609);
+    });
+
+    it('stops growing in jump at level 7 and in size at about twice the start, but keeps getting faster', () => {
+        const run = new Run();
+        run.level = GROWTH_UNTIL_LEVEL.jump;
+        const jumpDone = run.growth;
+        run.level = GROWTH_UNTIL_LEVEL.size;
+        const sizeDone = run.growth;
+        expect(sizeDone.jump).toBe(jumpDone.jump);
+        expect(sizeDone.size).toBeCloseTo(1.98, 2);
+        run.level = GROWTH_UNTIL_LEVEL.size + 5;
+        expect(run.growth.size).toBe(sizeDone.size);
+        expect(run.growth.jump).toBe(jumpDone.jump);
+        expect(run.growth.speed).toBeCloseTo(sizeDone.speed * GROWTH.speed ** 5);
     });
 
     it('clears a zone after ten creatures; shinies do not count', () => {
