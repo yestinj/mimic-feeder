@@ -19,7 +19,7 @@ import { isCreature, isEdible, isHazard, isPowerUp, isShiny, type ObjectKind, ty
 import { CREATURES_PER_ZONE } from '../rules/progression';
 import { dropSpeed, musicForFloor, spawnInterval } from '../rules/progression';
 import { Run, type RunEvent } from '../rules/run';
-import { SpawnHistory, keepClearOf, pickObject, pickSpawnX, rollHazard } from '../rules/spawner';
+import { SpawnHistory, pickObject, pickSpawnX, rollHazard } from '../rules/spawner';
 import { MIMIC, SPAWNING } from '../rules/tuning';
 import { prefersReducedMotion } from '../motion';
 import { profile, updateProfile } from '../profile';
@@ -640,9 +640,8 @@ export class GameScene extends Phaser.Scene {
 
         const hazard = rollHazard(this.run.floor, this.run.zone, this.random);
         if (hazard) {
-            const half = objectWidth(this, hazard) / 2;
-            const x = keepClearOf(this.placeX(hazard), this.mimic.centerX, SPAWNING.hazardClearance * SIZE_SCALE, half, DESIGN_WIDTH - half);
-            this.addObject(hazard, x);
+            // Anywhere across the width, even right over the mimic: dodging is up to the player.
+            this.addObject(hazard, this.placeX(hazard));
         }
     }
 

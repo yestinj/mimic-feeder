@@ -26,6 +26,14 @@ describe('progression', () => {
         expect(dropSpeedPercent(6)).toBe(125);
     });
 
+    it('gets harder half as fast from Floor 5, and never stops', () => {
+        expect(difficulty(gameLevel(5, 1))).toBeCloseTo(2);
+        expect(difficulty(gameLevel(5, 2))).toBeCloseTo(2.025);
+        expect(difficulty(gameLevel(10, 1))).toBeCloseTo(2.625);
+        expect(difficulty(gameLevel(20, 1))).toBeCloseTo(3.875);
+        expect(spawnRatePercent(gameLevel(10, 1))).toBe(262);
+    });
+
     it('spawns every 2.75 s at first, faster later, never faster than 10 frames', () => {
         expect(spawnInterval(1)).toBeCloseTo(2750);
         // 165 / 1.5 = 110 frames.

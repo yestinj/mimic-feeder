@@ -57,7 +57,8 @@ export const STRINGS = {
     notices: {
         zone: (zone: number) => `Zone ${zone}`,
         levelUp: (level: number) => `Level ${level}`,
-        levelUpDetail: (speed: number, size: number) => `Speed +${speed}%   \u00b7   Size +${size}%`,
+        /** `size` is 0 once the mimic has stopped growing in size: only the speed gain shows. */
+        levelUpDetail: (speed: number, size: number) => (size > 0 ? `Speed +${speed}%   \u00b7   Size +${size}%` : `Speed +${speed}%`),
         newBest: 'New best!',
         newBestDetail: (best: string) => `Past your best of ${best}`,
         extraLife: 'Extra heart!',
@@ -193,7 +194,7 @@ export const STRINGS = {
             diamond_collector: { name: 'Diamond Collector', description: 'Collect 5 diamonds' },
             dragon_slayer: { name: 'Dragon Slayer', description: 'Eat 10 dragons' },
             high_score: { name: 'Score Chaser', description: 'Score 2,500 points in one run' },
-            level_up: { name: 'Veteran', description: 'Reach Level 5 in one run' },
+            level_up: { name: 'Veteran', description: 'Reach Level 6 in one run' },
             dungeon_delver: { name: 'Dungeon Delver', description: 'Reach Floor 5 in one run' },
             demolisher: { name: 'Demolisher', description: 'Destroy 75 falling things' },
             cat_sanctuary: { name: 'Cat Sanctuary', description: 'Rescue 10 cats' },
@@ -202,7 +203,7 @@ export const STRINGS = {
             tentacle_tactician: { name: 'Tentacle Tactician', description: 'Use Tentacles 30 times' },
             blink_striker: { name: 'Blink Striker', description: 'Dash 125 times' },
             abyss_walker: { name: 'Abyss Walker', description: 'Reach Floor 8 in one run' },
-            apex_mimic: { name: 'Apex Mimic', description: 'Reach Level 6 in one run' },
+            apex_mimic: { name: 'Apex Mimic', description: 'Reach Level 10 in one run' },
             dragon_feast: { name: 'Dragon Feast', description: 'Eat 25 dragons' },
             legend_score: { name: 'Score Legend', description: 'Score 5,000 points in one run' },
             iron_stomach: { name: 'Iron Stomach', description: 'Eat or collect 2,500 things' },
@@ -286,7 +287,7 @@ export const STRINGS = {
             { title: 'Waste nothing', text: 'Let a creature hit the floor or smash against your side, and it costs a heart. Run out of hearts and it’s over.' },
             { title: 'Hoard the shinies', text: 'Shiny things fall too. Grab what you can, and don’t worry about the ones you can’t.' },
             { title: 'Not food', text: 'Not everything that falls is food. Bombs cost a heart if they touch you.' },
-            { title: 'Grow stronger', text: 'Feed well and you’ll grow: bigger and faster with every level.' },
+            { title: 'Grow stronger', text: 'Feed well and you’ll grow: bigger and faster as you level up.' },
             { title: 'Go deeper', text: 'Eat your fill to clear each zone and head deeper. The deeper you go, the faster it gets.' },
         ],
         controls: {

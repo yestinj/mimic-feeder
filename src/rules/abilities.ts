@@ -14,13 +14,20 @@ export const COOLDOWNS: Readonly<Record<Ability, number>> = {
     magnetism: 10000,
 };
 
-/** Tentacles unlock at this mimic level, grabbing 2 creatures and 1 more per later level. */
+/**
+ * Tentacles unlock at this mimic level, grabbing 2 creatures and 1 more per
+ * later level, up to 6 (at level 9).
+ */
 export const TENTACLES_FROM_LEVEL = 5;
 const TENTACLES_FIRST_REACH = 2;
+export const TENTACLES_MAX_REACH = 6;
 
 /** How many creatures the tentacles grab at a mimic level (0 before they unlock). */
 export function tentacleReach(level: number): number {
-    return level < TENTACLES_FROM_LEVEL ? 0 : TENTACLES_FIRST_REACH + (level - TENTACLES_FROM_LEVEL);
+    if (level < TENTACLES_FROM_LEVEL) {
+        return 0;
+    }
+    return Math.min(TENTACLES_MAX_REACH, TENTACLES_FIRST_REACH + (level - TENTACLES_FROM_LEVEL));
 }
 
 /** Time left on each ability's cooldown. Ticked only while the run is being played. */

@@ -120,7 +120,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     { id: 'diamond_collector', tier: 'silver', stat: 'diamonds', goal: 5 },
     { id: 'dragon_slayer', tier: 'silver', stat: 'dragonsEaten', goal: 10 },
     { id: 'high_score', tier: 'silver', stat: 'bestScore', goal: 2500 },
-    { id: 'level_up', tier: 'silver', stat: 'bestLevel', goal: 5 },
+    { id: 'level_up', tier: 'silver', stat: 'bestLevel', goal: 6 },
     { id: 'dungeon_delver', tier: 'silver', stat: 'bestFloor', goal: 5 },
     { id: 'demolisher', tier: 'silver', stat: 'destroyed', goal: 75 },
     { id: 'cat_sanctuary', tier: 'silver', stat: 'catsRescued', goal: 10 },
@@ -130,7 +130,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     { id: 'blink_striker', tier: 'silver', stat: 'dashes', goal: 125 },
     // Gold (Late).
     { id: 'abyss_walker', tier: 'gold', stat: 'bestFloor', goal: 8 },
-    { id: 'apex_mimic', tier: 'gold', stat: 'bestLevel', goal: 6 },
+    { id: 'apex_mimic', tier: 'gold', stat: 'bestLevel', goal: 10 },
     { id: 'dragon_feast', tier: 'gold', stat: 'dragonsEaten', goal: 25 },
     { id: 'legend_score', tier: 'gold', stat: 'bestScore', goal: 5000 },
     { id: 'iron_stomach', tier: 'gold', stat: 'everythingCollected', goal: 2500 },

@@ -4,7 +4,7 @@ import { onProfileChange } from '../profile';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../config';
 import { floorTitle } from '../rules/floors';
 import { formatScore } from '../rules/format';
-import { GROWTH, type Run, type RunEvent } from '../rules/run';
+import { GROWTH, GROWTH_UNTIL_LEVEL, type Run, type RunEvent } from '../rules/run';
 import { STRINGS } from '../strings';
 import { PRACTICE_FLOOR, markReady, setNoticesView } from '../testHook';
 import { COLOURS, MOTION, SPACE, TEXT_COLOURS, TYPE } from '../theme';
@@ -289,9 +289,11 @@ export class HudScene extends Phaser.Scene {
             case 'catWarning':
                 this.notifications.judgmentWarning(STRINGS.judgment.warningTitle, STRINGS.judgment.warningDetail);
                 break;
-            case 'levelUp':
-                this.notifications.toast(STRINGS.notices.levelUp(event.level), STRINGS.notices.levelUpDetail(percentGain(GROWTH.speed), percentGain(GROWTH.size)), 'levelUp');
+            case 'levelUp': {
+                const sizeGain = event.level <= GROWTH_UNTIL_LEVEL.size ? percentGain(GROWTH.size) : 0;
+                this.notifications.toast(STRINGS.notices.levelUp(event.level), STRINGS.notices.levelUpDetail(percentGain(GROWTH.speed), sizeGain), 'levelUp');
                 break;
+            }
             case 'extraLife':
                 this.notifications.toast(STRINGS.notices.extraLife, STRINGS.notices.extraLifeDetail(formatScore(this.run.eaten.human)));
                 break;

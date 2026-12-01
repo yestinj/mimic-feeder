@@ -80,8 +80,17 @@ describe('achievements', () => {
     });
 
     it('measures milestones on a single run, through the bests', () => {
-        const bests = bestsWith(noBests, { score: 3000, floor: 3, zone: 1, level: 5, playTimeMs: 200_000, totals: emptyTotals() });
+        const bests = bestsWith(noBests, { score: 3000, floor: 3, zone: 1, level: 6, playTimeMs: 200_000, totals: emptyTotals() });
         expect(ids(newlyEarned({}, emptyTotals(), bests))).toEqual(['dungeon_explorer', 'survivor', 'high_score', 'level_up']);
+    });
+
+    it('sets the level goals for the levelling since the balance pass: Veteran at 6, Apex Mimic at 10', () => {
+        const levelIds = (level: number): string[] =>
+            ids(newlyEarned({}, emptyTotals(), bestsWith(noBests, { score: 0, floor: 1, zone: 1, level, playTimeMs: 0, totals: emptyTotals() })));
+        expect(levelIds(5)).toEqual([]);
+        expect(levelIds(6)).toEqual(['level_up']);
+        expect(levelIds(9)).toEqual(['level_up']);
+        expect(levelIds(10)).toEqual(['level_up', 'apex_mimic']);
     });
 
     it('skips what is already unlocked', () => {
