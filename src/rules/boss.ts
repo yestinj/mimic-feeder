@@ -21,7 +21,41 @@ export const BOSS = {
     fireballSpeed: 600,
     /** Score and XP for beating it. */
     points: 250,
+    /** After a flinch, hits still hurt it but don't stop it for this long (play time). */
+    steadyMs: 1500,
 } as const;
+
+/**
+ * When a Shadow Bolt hit makes the boss flinch: stop moving and firing while
+ * its hit animation plays. It doesn't flinch again while flinching, nor for
+ * `BOSS.steadyMs` after it recovers (the hits still hurt), so a stream of
+ * bolts can't hold it still. In the p5 game every hit started a new flinch,
+ * and bolts come four times a second, so a stream froze it until it died.
+ */
+export class BossFlinch {
+    private flinching = false;
+    private steadyMs = 0;
+
+    /** Moves play time on by `delta` ms. */
+    tick(delta: number): void {
+        this.steadyMs = Math.max(0, this.steadyMs - delta);
+    }
+
+    /** A hit landed: true if it flinches. */
+    hit(): boolean {
+        if (this.flinching || this.steadyMs > 0) {
+            return false;
+        }
+        this.flinching = true;
+        return true;
+    }
+
+    /** The flinch is over: it holds steady for a while. */
+    recover(): void {
+        this.flinching = false;
+        this.steadyMs = BOSS.steadyMs;
+    }
+}
 
 /** Bosses appear in Zone 5 of every even floor (2, 4, 6…), in place of a normal zone. */
 export function isBossZone(floor: number, zone: number): boolean {

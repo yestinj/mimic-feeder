@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOSS, bossHealth, bossSpeedMultiplier, fireballCooldown, isBossZone } from './boss';
+import { BOSS, BossFlinch, bossHealth, bossSpeedMultiplier, fireballCooldown, isBossZone } from './boss';
 import { CAT_RESCUE_POINTS } from './cats';
 import { flight, shouldFlee } from './dragon';
 import { CREATURES_PER_ZONE } from './progression';
@@ -19,6 +19,19 @@ describe('boss', () => {
 
     it('speeds up 1×, 2×, then 4× at most', () => {
         expect([2, 4, 6, 8, 12].map(bossSpeedMultiplier)).toEqual([1, 2, 4, 4, 4]);
+    });
+
+    it('flinches at a hit, but not again until 1.5 s of play after it recovers', () => {
+        const flinch = new BossFlinch();
+        expect(flinch.hit()).toBe(true);
+        // Bolts landing while it flinches don't start another flinch.
+        flinch.tick(250);
+        expect(flinch.hit()).toBe(false);
+        flinch.recover();
+        flinch.tick(BOSS.steadyMs - 1);
+        expect(flinch.hit()).toBe(false);
+        flinch.tick(1);
+        expect(flinch.hit()).toBe(true);
     });
 
     it('fires every 0.45–3.6 s on Floor 2, faster later', () => {

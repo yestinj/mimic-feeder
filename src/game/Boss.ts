@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { ANIMATIONS, firstFrame } from '../assets';
 import { DESIGN_WIDTH, RUN_SCALE, SIZE_SCALE } from '../config';
-import { BOSS, bossHealth, bossSpeedMultiplier, fireballCooldown } from '../rules/boss';
+import { BOSS, BossFlinch, bossHealth, bossSpeedMultiplier, fireballCooldown } from '../rules/boss';
 import type { Rng } from '../rules/spawner';
 
 export type BossPhase = 'idle' | 'flying' | 'hit' | 'dying';
@@ -9,7 +9,8 @@ export type BossPhase = 'idle' | 'flying' | 'hit' | 'dying';
 /**
  * The Flying Demon (inventory §5): hovers for a second, then flies from side
  * to side firing fireballs straight down. Shadow Bolts hurt it, and while it
- * reels from a hit it neither moves nor fires. Touching it is safe; only its
+ * reels from a hit it neither moves nor fires; once it recovers, it holds
+ * steady through hits for a while (BossFlinch). Touching it is safe; only its
  * fireballs hurt.
  */
 export class Boss extends Phaser.Physics.Arcade.Sprite {
@@ -21,6 +22,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
     private direction: 1 | -1 = 1;
     private phaseMs = 0;
     private fireInMs = 0;
+    private readonly flinch = new BossFlinch();
 
     constructor(scene: Phaser.Scene, private readonly floor: number, private readonly rng: Rng) {
         super(scene, DESIGN_WIDTH / 2, BOSS.y * SIZE_SCALE, firstFrame('bossIdle'));
@@ -47,6 +49,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
      */
     tick(delta: number, fire: (x: number, y: number, speed: number) => void, dead: () => void): void {
         this.phaseMs += delta;
+        this.flinch.tick(delta);
         switch (this.phase) {
             case 'idle':
                 if (this.phaseMs >= BOSS.idleMs) {
@@ -85,8 +88,14 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
             return false;
         }
         this.health -= 1;
-        this.enter(this.health <= 0 ? 'dying' : 'hit');
-        return this.health <= 0;
+        if (this.health <= 0) {
+            this.enter('dying');
+            return true;
+        }
+        if (this.flinch.hit()) {
+            this.enter('hit');
+        }
+        return false;
     }
 
     private enter(phase: BossPhase): void {
@@ -101,6 +110,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
                 this.play(ANIMATIONS.bossHit);
                 this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
                     if (this.phase === 'hit') {
+                        this.flinch.recover();
                         this.enter('flying');
                     }
                 });

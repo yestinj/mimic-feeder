@@ -395,9 +395,15 @@ async function checkGame(browser) {
         // Cats land safely and are rescued after three seconds of play: time spent paused doesn't count.
         // (Each check allows for slow frames: it only expects the cat to be waiting still while less
         // than its three seconds of play have passed since it was seen on the floor.)
+        // This one lands behind the ability bar (bottom left), away from the mimic: the bar fades, as it does
+        // for the mimic, so the cat stays in sight.
         before = await snapshot();
-        await debug('spawn', 'cat', awayX);
+        const underBarX = 200;
+        assert(!before.notices.barFaded && before.game.mimicX > 700, 'the ability bar shows while nothing is behind it');
+        await debug('spawn', 'cat', underBarX);
         const landed = await waitForSnapshot((s) => s.game.waitingCats > 0, 60000);
+        const behindBar = await waitForSnapshot((s) => s.notices.barFaded || s.game.waitingCats === 0, 10000);
+        assert(behindBar.notices.barFaded, 'the ability bar fades while a cat sits behind it');
         const catPlayMs = (s) => s.game.playTimeMs - landed.game.playTimeMs;
         const stillWaiting = (s) => s.game.catsRescued === before.game.catsRescued || catPlayMs(s) >= 2500;
         let resumed = await pauseAWhile(() => page.keyboard.press('KeyP'), CAT_PAUSE_MS);

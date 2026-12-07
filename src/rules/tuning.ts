@@ -31,6 +31,4 @@ export const SPAWNING = {
     recentPositions: 3,
     /** Attempts at finding a position clear of the recent ones. */
     placementAttempts: 5,
-    /** Hazards never appear closer than this to the mimic's centre, px. */
-    hazardClearance: 80,
 } as const;

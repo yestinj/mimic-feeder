@@ -74,14 +74,6 @@ export function pickSpawnX(placement: Placement, rng: Rng): number {
     return x;
 }
 
-/** Moves x at least `clearance` away from `avoidX` (staying on its side), within [min, max]. */
-export function keepClearOf(x: number, avoidX: number, clearance: number, min: number, max: number): number {
-    if (Math.abs(x - avoidX) >= clearance) {
-        return x;
-    }
-    return x <= avoidX ? Math.max(min, avoidX - clearance) : Math.min(max, avoidX + clearance);
-}
-
 /** The last few spawn positions, oldest first. */
 export class SpawnHistory {
     private readonly positions: number[] = [];

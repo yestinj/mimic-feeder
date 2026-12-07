@@ -15,15 +15,26 @@ import type { Rng } from './spawner';
 export const START_LIVES = 3;
 /** Every 50 humans eaten add a heart (and fill it). */
 export const HUMANS_PER_EXTRA_LIFE = 50;
-/** XP for the first level-up; each later one needs twice the last. */
+/**
+ * XP for the first level-up; each later one needs 100 more than the last
+ * (100, 200, 300…), so a steady player keeps levelling, more slowly the
+ * deeper they go.
+ */
 export const FIRST_LEVEL_XP = 100;
-const XP_GROWTH = 2;
+const XP_STEP = 100;
 
 /** Score and XP for setting off a bomb with a Shadow Bolt. */
 export const BOLTED_BOMB_POINTS = 10;
 
 /** Per-level growth of the mimic: speed and size +5%, jump +3%. */
 export const GROWTH = { speed: 1.05, size: 1.05, jump: 1.03 } as const;
+/**
+ * The levels size and jump stop growing at; speed keeps growing with every
+ * level. Size stops at about twice the start (1.98×). Jump stops at 1.19×
+ * the take-off speed (1.42× the height): much higher, and a double jump
+ * would take a full-grown chest to the top of the screen.
+ */
+export const GROWTH_UNTIL_LEVEL = { size: 15, jump: 7 } as const;
 
 /** What cost a life: the last one is the run's cause of death. */
 export type DeathCause =
@@ -154,13 +165,13 @@ export class Run {
         return HAZARD_KINDS.reduce((sum, kind) => sum + this.detonated[kind], 0);
     }
 
-    /** Speed, size and jump multipliers for the mimic's level. */
+    /** Speed, size and jump multipliers for the mimic's level (size and jump stop at GROWTH_UNTIL_LEVEL). */
     get growth(): Growth {
-        const levels = this.level - 1;
+        const levelsGrown = (until: number): number => Math.min(this.level, until) - 1;
         return {
-            speed: GROWTH.speed ** levels,
-            size: GROWTH.size ** levels,
-            jump: GROWTH.jump ** levels,
+            speed: GROWTH.speed ** (this.level - 1),
+            size: GROWTH.size ** levelsGrown(GROWTH_UNTIL_LEVEL.size),
+            jump: GROWTH.jump ** levelsGrown(GROWTH_UNTIL_LEVEL.jump),
         };
     }
 
@@ -443,12 +454,12 @@ export class Run {
         const events: RunEvent[] = [{ type: 'points', points }];
         while (this.xp >= this.xpToNext) {
             this.xp -= this.xpToNext;
-            this.xpToNext = Math.round(this.xpToNext * XP_GROWTH);
+            this.xpToNext += XP_STEP;
             this.level += 1;
             events.push({ type: 'levelUp', level: this.level });
             if (this.level === TENTACLES_FROM_LEVEL) {
                 events.push({ type: 'unlock', ability: 'tentacles' });
-            } else if (this.level > TENTACLES_FROM_LEVEL) {
+            } else if (this.level > TENTACLES_FROM_LEVEL && this.tentacleReach > tentacleReach(this.level - 1)) {
                 events.push({ type: 'tentaclesGrow', reach: this.tentacleReach });
             }
         }

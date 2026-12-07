@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COOLDOWNS, Cooldowns, DOUBLE_TAP_MS, DoubleTap, nearestTargets, tentacleReach } from './abilities';
+import { COOLDOWNS, Cooldowns, DOUBLE_TAP_MS, DoubleTap, TENTACLES_MAX_REACH, nearestTargets, tentacleReach } from './abilities';
 import { BOLTED_BOMB_POINTS, Run } from './run';
 
 describe('abilities', () => {
@@ -28,8 +28,9 @@ describe('abilities', () => {
         expect(taps.press(-1, 3100)).toBe(true);
     });
 
-    it('unlocks tentacles at level 5 grabbing two, plus one per later level', () => {
-        expect([4, 5, 6, 9].map(tentacleReach)).toEqual([0, 2, 3, 6]);
+    it('unlocks tentacles at level 5 grabbing two, plus one per later level, up to six', () => {
+        expect([4, 5, 6, 8, 9, 10, 20].map(tentacleReach)).toEqual([0, 2, 3, 5, 6, 6, 6]);
+        expect(TENTACLES_MAX_REACH).toBe(6);
     });
 
     it('picks the nearest targets first', () => {
@@ -65,6 +66,15 @@ describe('run: power-ups and abilities', () => {
         expect(run.hasAbility('tentacles')).toBe(true);
         run.xp = run.xpToNext - 1;
         expect(run.eat('goblin')).toContainEqual({ type: 'tentaclesGrow', reach: 3 });
+    });
+
+    it('stops announcing tentacle growth once they reach their most', () => {
+        const run = new Run();
+        run.level = 9;
+        run.xp = run.xpToNext - 1;
+        const events = run.eat('goblin');
+        expect(events).toContainEqual({ type: 'levelUp', level: 10 });
+        expect(events.some((event) => event.type === 'tentaclesGrow')).toBe(false);
     });
 
     it('scores a bolted bomb and counts it as a detonation without costing a life', () => {
