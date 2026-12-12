@@ -134,7 +134,7 @@ describe('achievements', () => {
 describe('secret achievements', () => {
     const earnedBy = (run: Run): string[] => ids(newlyEarned(defaultSave(false).achievements, run.record().totals, noBests)).filter((id) => byId(id).secret);
 
-    it('Hot Snack: a bomb pulled into the mouth', () => {
+    it('Hot Snack: a keg pulled into the mouth', () => {
         const run = new Run();
         run.detonate('bomb');
         expect(earnedBy(run)).toEqual([]);

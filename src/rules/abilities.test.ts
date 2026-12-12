@@ -77,7 +77,7 @@ describe('run: power-ups and abilities', () => {
         expect(events.some((event) => event.type === 'tentaclesGrow')).toBe(false);
     });
 
-    it('scores a bolted bomb and counts it as a detonation without costing a life', () => {
+    it('scores a bolted keg and counts it as a detonation without costing a life', () => {
         const run = new Run();
         expect(run.shootHazard('bomb')).toEqual([{ type: 'points', points: BOLTED_BOMB_POINTS }]);
         expect([run.lives, run.score, run.hazardsDetonated, run.shotDown]).toEqual([3, BOLTED_BOMB_POINTS, 1, 1]);

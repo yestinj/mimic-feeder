@@ -414,7 +414,7 @@ async function checkGame(browser) {
         await waitForSnapshot(s => s.running.includes('pause'));
         await page.keyboard.press('Escape');
         await waitForSnapshot(s => s.running.includes('game'));
-        // Allow this bolt to leave and its cast cooldown to expire before the bomb check.
+        // Allow this bolt to leave and its cast cooldown to expire before the keg check.
         await waitForSnapshot(s => s.game.art.bolts.length === 0 && s.game.playTimeMs > boltPaused.game.playTimeMs + 1500);
 
         await debug('spawn', 'bomb');

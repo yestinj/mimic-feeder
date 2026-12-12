@@ -2,6 +2,7 @@
 
 export type CreatureKind = 'goblin' | 'dwarf' | 'wraith' | 'human' | 'elf' | 'dragon';
 export type ShinyKind = 'crown' | 'diamond';
+/** Existing saves use the bomb key for the powder keg. */
 export type HazardKind = 'bomb' | 'fireball';
 export type PowerUpKind = 'potion' | 'staff' | 'magnet';
 export type ObjectKind = CreatureKind | 'cat' | ShinyKind | HazardKind | PowerUpKind;
@@ -30,7 +31,7 @@ export interface ObjectDef {
     readonly scale: number;
     /** Fall speed relative to the current drop speed. */
     readonly fallSpeed: number;
-    /** Magnetism pulls it in (shinies and bombs). */
+    /** Magnetism pulls it in (shinies and kegs). */
     readonly magnetic?: boolean;
     /** What a Shadow Bolt does to it: destroys it (default), sets it off, or passes through. */
     readonly bolt?: 'destroy' | 'detonate' | 'pass';

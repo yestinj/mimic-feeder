@@ -30,7 +30,7 @@ interface Icon {
 const BOSS: Icon = { key: firstFrame('bossIdle'), zoom: 1.9, nudge: { x: 0.05, y: 0.06 } };
 /** The cat sits left of the middle, with its tail out to the right; it's tall and thin, so a little larger too. */
 const CAT: Icon = { key: objectTexture('cat'), zoom: 1.15, nudge: { x: 0.07, y: 0 } };
-const BOMB: Icon = { key: objectTexture('bomb') };
+const KEG: Icon = { key: objectTexture('bomb') };
 
 /**
  * What each medal shows: the game's own sprite where there is one, otherwise
@@ -46,7 +46,7 @@ const ICONS: Record<Stat, Icon> = {
     staffs: { key: UI.iconStaff },
     magnets: { key: UI.iconMagnetism },
     catsRescued: CAT,
-    detonations: BOMB,
+    detonations: KEG,
     destroyed: { key: artTexture('keg-burst'), frame: '2' },
     bosses: BOSS,
     bolts: { key: firstFrame('shadowBolt'), nudge: { x: -0.07, y: 0 } },
@@ -59,7 +59,7 @@ const ICONS: Record<Stat, Icon> = {
     judgmentsSurvived: { key: UI.iconEye },
     judgmentsCalled: CAT,
     flawlessBosses: BOSS,
-    hotSnacks: BOMB,
+    hotSnacks: KEG,
     lastHeartFloors: { key: UI.heartFull },
 };
 

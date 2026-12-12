@@ -120,7 +120,7 @@ export class ResultsScene extends Phaser.Scene {
         title.setTint(COLOURS.goldBright, COLOURS.goldBright, COLOURS.gold, COLOURS.gold);
         this.cause = describeCause(results.causeOfDeath);
         if (this.cause && results.causeOfDeath) {
-            // What got you, beside the words: the creature let go, the bomb, the fireball, the boss, or the dungeon's eye.
+            // What got you, beside the words: the creature let go, the keg, the fireball, the boss, or the dungeon's eye.
             const line = addText(this, cx, 148, this.cause, TYPE.body, { colour: TEXT_COLOURS.primary }).setOrigin(0.5);
             const iconSize = 44;
             const shift = (iconSize + SPACE.s) / 2;

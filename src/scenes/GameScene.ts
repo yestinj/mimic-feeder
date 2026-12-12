@@ -647,7 +647,7 @@ export class GameScene extends Phaser.Scene {
         playSound(this, 'slurp');
     }
 
-    /** Pulls in the treasure and bombs on screen now; anything that falls later isn't affected. */
+    /** Pulls in the treasure and kegs on screen now; anything that falls later isn't affected. */
     private magnetise(): void {
         if (!this.useAbility('magnetism')) {
             return;
@@ -790,7 +790,7 @@ export class GameScene extends Phaser.Scene {
                 break;
             case 'detonate':
                 if (isHazard(kind)) {
-                    // A bomb pulled in by Magnetism is a Hot Snack (a secret achievement).
+                    // A keg pulled in by Magnetism is a Hot Snack (a secret achievement).
                     events = this.run.detonate(kind, object.magnetSpeed !== null);
                     this.burstOnMimic(kind, object.rect());
                 }
@@ -1140,7 +1140,7 @@ export class GameScene extends Phaser.Scene {
         this.events.emit(RUN_EVENTS.judgment, null);
     }
 
-    /** A Shadow Bolt hit something: bombs go off (for points), everything else is destroyed. */
+    /** A Shadow Bolt hit something: kegs go off (for points), everything else is destroyed. */
     private boltHit(bolt: Phaser.Physics.Arcade.Sprite, object: FallingObject): void {
         if (this.ending || !bolt.active || !object.active) {
             return;

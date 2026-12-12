@@ -23,7 +23,7 @@ export const HUMANS_PER_EXTRA_LIFE = 50;
 export const FIRST_LEVEL_XP = 100;
 const XP_STEP = 100;
 
-/** Score and XP for setting off a bomb with a Shadow Bolt. */
+/** Score and XP for setting off a keg with a Shadow Bolt. */
 export const BOLTED_BOMB_POINTS = 10;
 
 /** Per-level growth of the mimic: speed and size +5%, jump +3%. */
@@ -111,7 +111,7 @@ export class Run {
     missed = 0;
     /** Hazards set off by touching, shooting or pulling them in. Hazards that hit the floor don't count. */
     readonly detonated: Record<HazardKind, number> = zeroCounts(HAZARD_KINDS);
-    /** Objects destroyed by Shadow Bolts (bombs included). */
+    /** Objects destroyed by Shadow Bolts (kegs included). */
     shotDown = 0;
 
     catsRescued = 0;
@@ -133,7 +133,7 @@ export class Run {
     /** A heart was lost during the current boss fight. */
     private hurtInBossFight = false;
 
-    /** Feats for the secret achievements: a boss beaten without losing a heart, a bomb pulled into the mouth, a new floor reached on the last heart. */
+    /** Feats for the secret achievements: a boss beaten without losing a heart, a keg pulled into the mouth, a new floor reached on the last heart. */
     flawlessBosses = 0;
     hotSnacks = 0;
     lastHeartFloors = 0;
@@ -358,7 +358,7 @@ export class Run {
         }
     }
 
-    /** A Shadow Bolt set off a bomb: points and XP, and it counts as a detonation. No life lost. */
+    /** A Shadow Bolt set off a keg: points and XP, and it counts as a detonation. No life lost. */
     shootHazard(kind: HazardKind): RunEvent[] {
         this.detonated[kind] += 1;
         this.shotDown += 1;
