@@ -1041,12 +1041,18 @@ async function checkArtFeedback(browser) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    try {
+    const openTitle = async () => {
         await page.goto(GAME_URL + '?test');
         await page.waitForFunction(() => window.__mimicFeeder?.ready.includes('title'), null, { timeout: 60000 });
-        await checkFallLoops(page);
+    };
+    const startRun = async () => {
         await page.keyboard.press('Enter');
         await page.waitForFunction(() => window.__mimicFeeder.snapshot().running.includes('game'));
+    };
+    try {
+        await openTitle();
+        await checkFallLoops(page);
+        await startRun();
         await page.evaluate(() => {
             const hook = window.__mimicFeeder;
             hook.debug.setSpawning(false);
@@ -1107,10 +1113,18 @@ async function checkArtFeedback(browser) {
         const cameraOffsets = await page.evaluate(() => window.__edgeCameraOffsets);
         await page.screenshot({ path: path.join(OUT_DIR, 'art-edges.png') });
 
+        // The edge waves can land while the screenshot is being captured.
+        // Check the mouth in a fresh run with only the test's goblin.
+        await openTitle();
+        await startRun();
         await page.evaluate(() => window.__mimicFeeder.debug.setSpawning(false));
         await page.waitForFunction(() => window.__mimicFeeder.snapshot().game.art.mimicOnGround);
         await page.evaluate(() => window.__mimicFeeder.debug.spawn('goblin'));
-        await page.waitForFunction(() => window.__mimicFeeder.snapshot().game.food.some(f => f.y > 735), null, { timeout: 60000 });
+        await page.waitForFunction(() => {
+            const { game } = window.__mimicFeeder.snapshot();
+            if (!game?.lives) throw new Error('The jump-bite run ended before the goblin was in range');
+            return game.food.some(f => f.y > 735);
+        }, null, { timeout: 60000 });
         await page.evaluate(() => {
             const hook = window.__mimicFeeder, start = hook.snapshot().game.playTimeMs;
             window.__jumpBiteSamples = [];
