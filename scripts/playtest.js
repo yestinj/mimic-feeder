@@ -1331,20 +1331,24 @@ async function checkBossPresentation(browser) {
                 if (s.game.playTimeMs < start + 2400) requestAnimationFrame(sample);
                 else window.__bossPresentationDone = true;
             };
-            requestAnimationFrame(sample);
+            sample();
         });
         await page.waitForFunction(() => window.__bossPresentationDone, null, { timeout: 60000 });
         const samples = await page.evaluate(() => window.__bossPresentation);
         await page.screenshot({ path: path.join(OUT_DIR, 'boss-presentation.png') });
         await fs.promises.writeFile(path.join(OUT_DIR, 'boss-presentation.json'), JSON.stringify({ errors, samples }, null, 2));
-        assert(samples.length > 0 && samples.every(s => s.card?.lines.length === 1 && s.card.lines[0] === 'The Flying Demon'),
+        // The HUD tween can finish before the sampled game clock reaches 2400 ms
+        // on a slow renderer. Check the card at arrival and while it is present.
+        const entrance = samples.filter(s => s.card !== null);
+        assert(samples[0]?.card && entrance.some(s => s.time > samples[0].time)
+            && entrance.every(s => s.card.lines.length === 1 && s.card.lines[0] === 'The Flying Demon'),
             'the boss entrance has one clear headline without the separate small label');
         // Wings narrow during each beat; compare their maximum span.
         const wingspan = Math.max(...samples.map(s => s.boss.paint.width));
         assert(samples.every(s => s.boss && s.boss.paint.y >= 82 && s.boss.paint.y + s.boss.paint.height <= 250)
             && wingspan >= 255 && wingspan <= 285,
         'the boss uses the smaller trial size with clear space below the HUD');
-        assert(samples.every(s => s.card.bounds.y - s.boss.paint.y - s.boss.paint.height >= 12),
+        assert(entrance.every(s => s.card.bounds.y - s.boss.paint.y - s.boss.paint.height >= 12),
             'the announcement sits below the boss instead of covering its body');
         assert(samples.every(s => Math.abs(s.zoom - 1) < 0.001),
             'the entrance keeps the playfield at its normal zoom');
