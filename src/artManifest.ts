@@ -505,9 +505,9 @@ export const ART_CLIPS = {
         "edgeClippedFrames": []
     },
     "wraith-fall": {
-        "uniqueFrames": 36,
-        "count": 36,
-        "fps": 25,
+        "uniqueFrames": 54,
+        "count": 54,
+        "fps": 30,
         "repeat": -1,
         "width": 192,
         "height": 192,
@@ -518,10 +518,10 @@ export const ART_CLIPS = {
         "pixels": 1.25,
         "source": "tentacles/study.html?wraith-study",
         "inkBounds": [
-            40.8,
+            56,
             39.2,
-            139.2,
-            152.8
+            138.4,
+            155.2
         ],
         "edgeClippedFrames": []
     },
@@ -1761,6 +1761,90 @@ export const ART_CLIPS = {
             16.666666666666668,
             25.333333333333332,
             20.666666666666668
+        ],
+        "edgeClippedFrames": []
+    },
+    "human-portrait": {
+        "uniqueFrames": 1,
+        "count": 1,
+        "fps": 30,
+        "repeat": -1,
+        "width": 128,
+        "height": 144,
+        "origin": [
+            64,
+            72
+        ],
+        "pixels": 1.5,
+        "source": "humanoid-readability/motion-study-v1.html?export",
+        "inkBounds": [
+            22.666666666666668,
+            16.666666666666668,
+            105.33333333333333,
+            127.33333333333333
+        ],
+        "edgeClippedFrames": []
+    },
+    "elf-portrait": {
+        "uniqueFrames": 1,
+        "count": 1,
+        "fps": 30,
+        "repeat": -1,
+        "width": 128,
+        "height": 144,
+        "origin": [
+            64,
+            72
+        ],
+        "pixels": 1.5,
+        "source": "humanoid-readability/motion-study-v1.html?export",
+        "inkBounds": [
+            30,
+            16.666666666666668,
+            106,
+            127.33333333333333
+        ],
+        "edgeClippedFrames": []
+    },
+    "fireball-portrait": {
+        "uniqueFrames": 1,
+        "count": 1,
+        "fps": 30,
+        "repeat": -1,
+        "width": 128,
+        "height": 144,
+        "origin": [
+            64,
+            72
+        ],
+        "pixels": 1.5,
+        "source": "fireball/study-v1.html",
+        "inkBounds": [
+            14.666666666666666,
+            18,
+            113.33333333333333,
+            126
+        ],
+        "edgeClippedFrames": []
+    },
+    "staff-portrait": {
+        "uniqueFrames": 1,
+        "count": 1,
+        "fps": 30,
+        "repeat": -1,
+        "width": 128,
+        "height": 144,
+        "origin": [
+            64,
+            72
+        ],
+        "pixels": 1.5,
+        "source": "staff-floor/study-v1.html",
+        "inkBounds": [
+            22.666666666666668,
+            18,
+            104.66666666666667,
+            126.66666666666667
         ],
         "edgeClippedFrames": []
     }

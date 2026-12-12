@@ -21,18 +21,34 @@ for(const[id,paired,factor]of actors){const kind=paired||id,variant=paired?id.sp
   if (paired) {
    const period = kind === 'human' ? grabbed ? 1000 : 1600 : grabbed ? 1200 : 2000;
    add(id+(grabbed?'-grabbed':'-fall'),'humanoid-readability/motion-study-v1.html?export',`window.humanoidRigs[${JSON.stringify(id)}]`,`rig.draw(c,0,0,t,${JSON.stringify(grabbed?'grabbed':'fall')});`,{world:[192,192],origin:[96,96],count:period*.03,fps:30});
-  } else if (!grabbed && kind !== 'wraith') {
+  } else if (!grabbed) {
+   const rig = kind === 'wraith' ? 'wraithFall' : `window.createHumanoidMotion(images.fallingA,window.soloFallRigs.${kind},false)`;
+   const fallMs = kind === 'goblin' ? 1200 : kind === 'dwarf' ? 1600 : 1800;
+   const fps = kind === 'wraith' ? 30 : 25;
    add(id+'-fall',`tentacles/study.html?${kind}-study`,
-    `window.createHumanoidMotion(images.fallingA,window.soloFallRigs.${kind},false)`,
-    'rig.draw(c,0,0,t);',{world:[192,192],origin:[96,96],count:kind==='goblin'?30:40,fps:25,pixels:1.25});
+    rig,'rig.draw(c,0,0,t);',{world:[192,192],origin:[96,96],count:fallMs*fps/1000,fps,pixels:1.25});
   } else {
-   // Export all four stages of the spectral blend, including the return to its starting pose.
-   const time = grabbed ? '830+t' : '0,t/360+120/320';
-   add(id+(grabbed?'-grabbed':'-fall'),`tentacles/study.html?${kind}-study`,'null',
-    `ctx.clearRect(0,0,800,600);drawCreature({width:${512*factor},height:${512*factor},side:1,variant:${JSON.stringify(variant)}},{x:400,y:300,pull:0},${time});c.drawImage(canvas,304,204,192,192,-96,-96,192,192);`,
-    {world:[192,192],origin:[96,96],count:grabbed?8:36,fps:grabbed?12:25,...(grabbed?{}:{pixels:1.25})});
+   add(id+'-grabbed',`tentacles/study.html?${kind}-study`,'null',
+    `ctx.clearRect(0,0,800,600);drawCreature({width:${512*factor},height:${512*factor},side:1,variant:${JSON.stringify(variant)}},{x:400,y:300,pull:0},830+t);c.drawImage(canvas,304,204,192,192,-96,-96,192,192);`,
+    {world:[192,192],origin:[96,96],count:8,fps:12});
   }
  }
+}
+// The upright illustrations read more clearly when framed at the waist on menu plates.
+for (const [kind, crop] of [['human', [383, 52, 516, 695]], ['elf', [280, 77, 607, 685]]]) {
+    const [x, y, width, height] = crop;
+    const displayWidth = width / height * 112;
+    add(kind + '-portrait', 'humanoid-readability/motion-study-v1.html?export', 'null', `
+        c.drawImage(extra.pose, ${x}, ${y}, ${width}, ${height}, ${-displayWidth / 2}, -56, ${displayWidth}, 112);
+        const fade = c.createLinearGradient(0, 42, 0, 56);
+        fade.addColorStop(0, 'transparent');
+        fade.addColorStop(1, '#000');
+        c.save();
+        c.globalCompositeOperation = 'destination-out';
+        c.fillStyle = fade;
+        c.fillRect(-64, 42, 128, 14);
+        c.restore();`,
+    { world: [128, 144], origin: [64, 72], extra: { pose: kind + '-male-v1.png' } });
 }
 add('dragon-fall','tentacles/study.html?dragon-study&dragon-smooth','dragonMotion','rig.draw({phase:t/1120*Math.PI*2},180,180);',{world:[256,256],origin:[128,128],count:25,fps:25/1.12,originalContext:true});
 add('dragon-escape','tentacles/study.html?dragon-study&dragon-smooth','dragonMotion','rig.draw({phase:t/480*Math.PI*2,boost:1},180,180);',{world:[256,256],origin:[128,128],count:15,fps:15/.48,originalContext:true});
@@ -43,8 +59,28 @@ add('diamond','diamond/study-v1.html','window.diamondArt','rig.draw(c,0,0,t);',{
 add('potion','potion/study-v1.html','window.potionArt','rig.draw(c,0,0,t);',{world:[160,160],origin:[80,80],count:24,fps:20});
 add('bomb','bomb/study-v2.html','window.bombArt','rig.draw(c,0,0,t);',{world:[192,192],origin:[96,96],count:24,fps:20});
 add('staff','staff-floor/study-v1.html','window.createStaffFloor(images)','const g=window.staffFloorGeometry;c.rotate(Math.sin(t/3200*Math.PI*2)*.1);c.drawImage(images.staff,-g.centre[0]*g.factor,-g.centre[1]*g.factor,images.staff.width*g.factor,images.staff.height*g.factor);',{world:[192,240],origin:[96,120],count:24,fps:7.5});
+add('staff-portrait', 'staff-floor/study-v1.html', 'null', `
+    const height = 940;
+    const width = images.staff.width;
+    const scaledWidth = width * 112 / height;
+    c.drawImage(images.staff, 0, 0, width, height, -scaledWidth / 2, -56, scaledWidth, 112);
+    const fade = c.createLinearGradient(0, 36, 0, 56);
+    fade.addColorStop(0, 'transparent');
+    fade.addColorStop(1, '#000');
+    c.save();
+    c.globalCompositeOperation = 'destination-out';
+    c.fillStyle = fade;
+    c.fillRect(-64, 36, 128, 20);
+    c.restore();`,
+    { world: [128, 144], origin: [64, 72] });
 add('magnet','magnet-floor/study-v1.html','window.createMagnetFloor(images)','const g=window.magnetFloorGeometry;c.rotate(Math.sin(t/2400*Math.PI*2)*.08);c.drawImage(images.magnet,-g.centre[0]*g.factor,-g.centre[1]*g.factor,images.magnet.width*g.factor,images.magnet.height*g.factor);',{world:[144,144],origin:[72,72],count:24,fps:10});
 add('fireball','fireball/study-v1.html','window.createFireballArt(images,window.fireballLayout)','rig.draw(c,0,0,t);',{world:[192,280],origin:[96,170],count:36,fps:30});
+add('fireball-portrait', 'fireball/study-v1.html', 'null', `
+    const core = window.fireballLayout.components.core;
+    const factor = 108 / core.height;
+    c.drawImage(images.core, -core.centre[0] * factor, -core.centre[1] * factor,
+        images.core.width * factor, images.core.height * factor);`,
+    { world: [128, 144], origin: [64, 72] });
 add('fireballBurst','fireball/study-v1.html','window.createFireballArt(images,window.fireballLayout)','rig.drawImpact(c,0,0,t);',{world:[384,384],origin:[192,280],count:40,fps:30,repeat:0});
 add('bombExplosion','bomb/study-v2.html','window.bombArt','rig.drawExplosion(c,0,0,t);',{world:[512,512],origin:[256,256],count:25,fps:30,repeat:0,pixels:1});
 add('shadowBolt','combined-readability/study-v1.html','window.createBossHitSpell(c,{core:images.boltCore,trail:images.boltTrail,cast:images.boltCast,impact:images.boltImpact})','rig.drawBolt(0,0,t);',{world:[128,160],origin:[64,64],count:24,fps:30});

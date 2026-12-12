@@ -1,5 +1,10 @@
 // Rig an approved pose for each creature. Coordinates are on the padded source
 // frame. The waist stays registered as the shoulders and boots move around it.
+function fallEase(value) {
+    const t = Math.max(0, Math.min(1, value));
+    return t * t * (3 - 2 * t);
+}
+
 window.soloFallRigs = {
     goblin: {
         scale: 85.78125 / 444,
@@ -43,6 +48,27 @@ window.soloFallRigs = {
             legRange: 0.17,
             legLength: 68,
             rollRange: 0.045,
+        },
+    },
+    wraith: {
+        scale: 110.25 / 456,
+        fallMs: 1800,
+        meshOverlap: 0.65,
+        preserveAlpha: true,
+        fall: {
+            cell: [0, 0, 576, 576],
+            waist: [296, 280],
+            offsetAt(point, phase) {
+                // Hold the hood in place and let each fold lag behind the cloth above it.
+                const across = point.x - 296;
+                const hem = fallEase((point.y - 267) / 221);
+                const sleeve = fallEase((Math.abs(across) - 65) / 118) * fallEase((point.y - 227) / 95) * (1 - hem);
+                const wave = phase - hem * 1.55 + across / 220;
+                return {
+                    x: hem * 33 * Math.sin(wave),
+                    y: hem * 14 * Math.cos(wave) + sleeve * 14 * Math.sin(phase - across / 125),
+                };
+            },
         },
     },
 };

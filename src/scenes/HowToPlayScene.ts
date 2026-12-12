@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { TEXTURES, objectTexture } from '../assets';
+import { TEXTURES } from '../assets';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../config';
 import { profile, updateProfile } from '../profile';
 import { ABILITIES, type Ability } from '../rules/abilities';
@@ -93,10 +93,10 @@ export class HowToPlayScene extends Phaser.Scene {
         this.known = [...save.introduced, ...ABILITIES.filter((ability) => run?.hasAbility(ability) === true)];
 
         addText(this, DESIGN_WIDTH / 2, 80, STRINGS.howToPlay.title, TYPE.title, { role: 'display', bold: true, colour: TEXT_COLOURS.gold }).setOrigin(0.5);
-        const icons: Record<Tab, (scene: Phaser.Scene, x: number, y: number) => Phaser.GameObjects.Image | Keycap> = {
+        const icons: Record<Tab, (scene: Phaser.Scene, x: number, y: number) => Phaser.GameObjects.Image | Phaser.GameObjects.Sprite | Keycap> = {
             basics: (scene, x, y) => fitTo(scene.add.image(x, y, TEXTURES.chestOpen), 40),
             controls: (scene, x, y) => new Keycap(scene, x, y, 'W', 36),
-            bestiary: (scene, x, y) => fitTo(scene.add.image(x, y, objectTexture('goblin')), 40),
+            bestiary: (scene, x, y) => addEntrySprite(scene, x, y, 'goblin', 40),
             abilities: (scene, x, y) => fitTo(scene.add.image(x, y, UI.iconTentacles), 40),
         };
         const labels: Record<Tab, string> = {
@@ -153,7 +153,11 @@ export class HowToPlayScene extends Phaser.Scene {
 
     /** Six tips: the goal, hearts, treasure, hazards, growing, going deeper. */
     private showBasics(): void {
-        const icons = [TEXTURES.chestOpen, UI.heartEmpty, objectTexture('crown'), objectTexture('bomb'), UI.iconLevel, UI.iconFloor];
+        const pictures: readonly Picture[] = [
+            { texture: TEXTURES.chestOpen }, { texture: UI.heartEmpty },
+            { entry: 'crown' }, { entry: 'bomb' },
+            { texture: UI.iconLevel }, { texture: UI.iconFloor },
+        ];
         const width = 580;
         const height = 280;
         const gapX = 30;
@@ -164,7 +168,7 @@ export class HowToPlayScene extends Phaser.Scene {
             const y = CONTENT_TOP + 20 + Math.floor(i / 3) * (height + gapY) + height / 2;
             const cardLeft = -width / 2;
             const top = -height / 2;
-            const plate = this.addPlate(cardLeft + 30 + 48, top + 30 + 48, 96, { texture: icons[i] ?? TEXTURES.chestOpen }, false);
+            const plate = this.addPlate(cardLeft + 30 + 48, top + 30 + 48, 96, pictures[i] ?? { texture: TEXTURES.chestOpen }, false);
             const title = addText(this, cardLeft + 30 + 96 + 24, top + 30 + 48, tip.title, TYPE.heading, { role: 'display', bold: true, colour: TEXT_COLOURS.gold })
                 .setOrigin(0, 0.5);
             const text = addText(this, cardLeft + 30, top + 146, tip.text, TYPE.body, { colour: TEXT_COLOURS.primary, wrapWidth: width - 60 });

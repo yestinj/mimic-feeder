@@ -25,7 +25,7 @@ Use the pull request preview for review.
 - [x] Export the eight revised clips and matching boss-clear art; preserve logical footprints and rules.
 - [x] Run the full project check and a focused performance sample with all four appearances.
 
-Static creature pictures for menus remain a playtest follow-up. Boss presentation, item sizes, visual spawn margins and jump-bite timing are addressed below.
+Boss presentation, item sizes, visual spawn margins and jump-bite timing are addressed below.
 
 ## Cat silhouette follow-up
 
@@ -41,7 +41,15 @@ Static creature pictures for menus remain a playtest follow-up. Boss presentatio
 - [x] Replace the goblin and dwarf pose jumps with continuous motion from their approved artwork. The goblin scrambles faster and the dwarf falls with a steadier brace.
 - [x] Let the wraith finish its cloak drift and slow the dragon's descending wingbeat. Keep the dragon's escape timing and the creatures' collision footprints.
 - [x] Inspect the exported frames at gameplay size and verify all four loops in the game, including the transition to dragon escape. Confirm the frame-change regression fails against the previous assets.
-- [ ] Complete the player review of the revised cycles.
+- [x] Refine the wraith after the player review. Render a continuous cloth ripple with a steady hood and review the loop at gameplay size.
+
+## Static menu artwork
+
+- [x] Select clear still poses for all How to Play and Results entries, including upright treasure, the compact fireball and a readable crop of the staff.
+- [x] Compare the full set on the actual plates, balance the visual sizes and check ring clearance.
+- [x] Complete the player review of the revised menu artwork.
+
+The broader fireball and bomb artwork review is tracked in [issue #52](https://github.com/yestinj/mimic-feeder/issues/52).
 
 
 ## Playtest follow-up: edges, mouth timing and display size

@@ -26,6 +26,13 @@ window.createHumanoidMotion = function createHumanoidMotion(image, layout, elf) 
     function deform(p, ms, name) {
         const spec = poses[name].spec, caught = name === 'grabbed';
         const period = caught ? layout.grabbedMs : layout.fallMs, phase = TAU * ms / period;
+        if (spec.offsetAt) {
+            const offset = spec.offsetAt(p, phase);
+            return {
+                x: (p.x - spec.waist[0] + offset.x) * layout.scale,
+                y: (p.y - spec.waist[1] + offset.y) * layout.scale,
+            };
+        }
         const armRange = spec.armRange ?? (elf ? (caught ? 0.25 : 0.22) : (caught ? 0.20 : 0.18));
         const legRange = spec.legRange ?? (elf ? (caught ? 0.18 : 0.15) : (caught ? 0.16 : 0.12));
         const rollRange = spec.rollRange ?? (caught ? 0.055 : 0.04);
@@ -82,6 +89,8 @@ window.createHumanoidMotion = function createHumanoidMotion(image, layout, elf) 
     function draw(ctx, x, y, ms, name = 'fall', scale = 1) {
         const pose = poses[name], destinations = pose.points.map(p => deform(p, ms, name));
         ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+        // Overlapping triangles should replace, rather than darken, translucent fabric.
+        if (layout.preserveAlpha) ctx.globalCompositeOperation = 'copy';
         for (let row = 0; row < pose.rows; row++) for (let column = 0; column < pose.columns; column++) {
             const i = row * (pose.columns + 1) + column;
             for (const indices of [[i, i + 1, i + pose.columns + 2], [i, i + pose.columns + 2, i + pose.columns + 1]]) {

@@ -22,6 +22,7 @@
     const dragonStudy = new URLSearchParams(location.search).has('dragon-study');
     const smoothDragon = dragonStudy && new URLSearchParams(location.search).has('dragon-smooth');
     let dragonMotion = null;
+    let wraithFall = null;
     const pairedStudy = humanStudy || elfStudy;
     const creatureStudy = dragonStudy ? 'dragon' : elfStudy ? 'elf' : humanStudy ? 'human' : wraithStudy ? 'wraith' : dwarfStudy ? 'dwarf' : goblinStudy ? 'goblin' : null;
     const paths = {
@@ -264,7 +265,7 @@
         window.lastProofState = smoothState ?? { ms, stage: flying ? 'escape' : 'flight', x, y, speed, flightMs };
     }
 
-    function drawCreature(target, prey, ms, fallPoseTime) {
+    function drawCreature(target, prey, ms) {
         const scale = ms > castAt + reachMs ? 1 - 0.28 * Math.pow(prey.pull, 5) : 1;
         ctx.save();
         ctx.translate(prey.x, prey.y);
@@ -281,9 +282,17 @@
         }
         if (creatureStudy) {
             const grabbed = ms >= castAt + reachMs;
-            const poseTime = fallPoseTime ?? (ms + (target.side > 0 ? 120 : 0)) / (elfStudy ? 220 : humanStudy ? 180 : wraithStudy ? (grabbed ? 360 : 320) : dwarfStudy ? 220 : 150);
+            if (wraithStudy && !grabbed) {
+                spectralContext.clearRect(0, 0, 640, 640);
+                wraithFall.draw(spectralContext, 320, 320, ms, 'fall', 1 / wraithFall.layout.scale);
+                const factor = target.width / 512;
+                ctx.drawImage(spectralCanvas, -320 * factor, -320 * factor, 640 * factor, 640 * factor);
+                ctx.restore();
+                return;
+            }
+            const poseTime = (ms + (target.side > 0 ? 120 : 0)) / (elfStudy ? 220 : humanStudy ? 180 : wraithStudy ? 360 : dwarfStudy ? 220 : 150);
             const phase = Math.floor(poseTime);
-            const names = grabbed ? ['grabbedA', 'grabbedB'] : wraithStudy ? ['fallingA', 'fallingB', 'fallingC', 'fallingB'] : ['fallingA', 'fallingC', 'fallingB', 'fallingC'];
+            const names = grabbed ? ['grabbedA', 'grabbedB'] : ['fallingA', 'fallingC', 'fallingB', 'fallingC'];
             const name = names[phase % names.length];
             const humanAnchors = target.variant === 'male'
                 ? { fallingA: [269, 253], fallingB: [256, 264], fallingC: [282, 258], grabbedA: [257, 252], grabbedB: [240, 252] }
@@ -407,6 +416,7 @@
         image.src = path;
     }))]).then(() => {
         if (smoothDragon) dragonMotion = window.createDragonMotion(ctx, images);
+        if (wraithStudy) wraithFall = window.createHumanoidMotion(images.fallingC, window.soloFallRigs.wraith, false);
         window.drawTentacleProof = draw;
         window.previewReady = true;
         const start = performance.now();
