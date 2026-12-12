@@ -9,6 +9,7 @@ import { onProfileChange } from './profile';
 export type ArtClip = keyof typeof ART_CLIPS;
 export const artTexture = (clip: ArtClip): string => `art-${clip}`;
 
+const atlases = import.meta.glob<object>('./art-atlases/*.json', { eager: true, import: 'default' });
 const artSprites = new Set<Phaser.GameObjects.Sprite>();
 let reducedMotion: boolean | undefined;
 
@@ -39,7 +40,10 @@ onProfileChange(save => {
 export function loadArt(load: Phaser.Loader.LoaderPlugin): void {
     for (const clip of Object.keys(ART_CLIPS) as ArtClip[]) {
         if (!load.textureManager.exists(artTexture(clip))) {
-            load.multiatlas(artTexture(clip), `art/${clip}.json`, `${ASSET_BASE}art/`);
+            const atlas = atlases[`./art-atlases/${clip}.json`];
+            if (!atlas) throw new Error(`Missing atlas metadata for ${clip}`);
+            // Phaser accepts an inline JSON object, though its type signature only lists a URL.
+            load.multiatlas(artTexture(clip), atlas as unknown as string, `${ASSET_BASE}art/`);
         }
     }
     load.image('art-icon-bolt', 'art/icon-shadow-bolt.png');

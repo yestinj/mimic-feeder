@@ -822,18 +822,27 @@ async function checkLoading(browser) {
     try {
         await reached(page, 'title');
         assert(requests === 2 && errors.length === 0, `fetches a sprite again when it fails to load (${requests} requests)`);
+        const metadataRequests = await page.evaluate(() => performance.getEntriesByType('resource')
+            .filter(entry => /\/assets\/art\/[^/]+\.json$/.test(new URL(entry.name).pathname)).length);
+        assert(metadataRequests === 0, 'starts with bundled atlas metadata and no separate atlas JSON requests');
     } finally {
         await page.close().catch(() => {});
     }
 
     // A sprite that never arrives: a message, and Reload starts again once it's back.
-    ({ page, errors } = await openPage((p) => p.route('**/assets/art/bossBody.json', (route) => route.abort())));
+    const missingImage = '**/assets/art/bossBody-0.webp';
+    requests = 0;
+    ({ page, errors } = await openPage((p) => p.route(missingImage, (route) => {
+        requests += 1;
+        return route.abort();
+    })));
     try {
         await reached(page, 'loadFailed');
-        assert(!(await readyScenes(page)).includes('title') && errors.length === 0, 'says it couldn’t load when a sprite never arrives, and throws no page error');
+        assert(requests === 2 && !(await readyScenes(page)).includes('title') && errors.length === 0,
+            'tries a missing sprite twice, then shows the load failure without a page error');
         await page.waitForTimeout(400);
         await page.screenshot({ path: path.join(OUT_DIR, 'load-failed.png') });
-        await page.unroute('**/assets/art/bossBody.json');
+        await page.unroute(missingImage);
         await page.keyboard.press('Enter');
         // The page reloads, so the hook starts over: the title can only be this second load's.
         await page.waitForFunction(() => window.__mimicFeeder && window.__mimicFeeder.ready.includes('title') && !window.__mimicFeeder.ready.includes('loadFailed'), null, { timeout: 30000 });
@@ -988,19 +997,21 @@ async function checkKeyboardNote(browser) {
 
 /** Compare every consecutive baked frame, including the join back to frame zero. */
 async function checkFallLoops(page) {
-    const loops = await page.evaluate(async () => {
+    const kinds = ['goblin', 'dwarf', 'wraith', 'dragon'];
+    const atlases = Object.fromEntries(kinds.map(kind => [kind,
+        JSON.parse(fs.readFileSync(path.join(__dirname, '../src/art-atlases', kind + '-fall.json'), 'utf8'))]));
+    const loops = await page.evaluate(async (atlases) => {
         const base = './assets/art/';
         const manifest = await fetch(base + 'manifest.json').then(response => response.json());
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
         const results = [];
-        for (const kind of ['goblin', 'dwarf', 'wraith', 'dragon']) {
+        for (const [kind, { textures }] of Object.entries(atlases)) {
             const clip = kind + '-fall';
             const { width, height, pixels, count, fps } = manifest[clip];
             const scale = 2 / 3 / pixels; // 1280px-wide game, at its native aspect ratio.
             canvas.width = Math.ceil(width * 2 / 3);
             canvas.height = Math.ceil(height * 2 / 3);
-            const { textures } = await fetch(base + clip + '.json').then(response => response.json());
             const frames = [];
             for (const texture of textures) {
                 const image = new Image();
@@ -1029,7 +1040,7 @@ async function checkFallLoops(page) {
             results.push({ kind, period: count / fps, maxChange: Math.max(...changes) });
         }
         return results;
-    });
+    }, atlases);
     assert(loops.filter(loop => loop.kind !== 'dragon').every(loop => loop.maxChange > 0.01 && loop.maxChange < 0.12),
         'goblin, dwarf and wraith fall frames move continuously, including at the loop join');
     assert(loops.find(loop => loop.kind === 'dragon').period >= 1,

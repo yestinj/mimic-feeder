@@ -8,6 +8,7 @@ const { chromium } = require('playwright');
 const recipes = require('./art/clips.js');
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'public/assets/art');
+const atlasDir = path.join(root, 'src/art-atlases');
 const stills = path.join(root, 'unused-assets/mimic-art-pass/runtime-stills');
 const filter = process.argv[2];
 const selected = filter === '--compact' || filter === '--static' ? [] : filter ? recipes.filter(recipe => filter.split(',').some(prefix => recipe.id.startsWith(prefix))) : recipes;
@@ -27,6 +28,7 @@ const server = http.createServer(async (req, res) => {
 });
 async function main() {
     await fs.mkdir(output, { recursive: true });
+    await fs.mkdir(atlasDir, { recursive: true });
     await fs.mkdir(stills, { recursive: true });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const browser = await chromium.launch({ channel: 'chromium', headless: true });
@@ -102,7 +104,7 @@ async function main() {
             }, recipe);
             for (let i = 0; i < result.images.length; i++) await fs.writeFile(path.join(output, `${recipe.id}-${i}.webp`), Buffer.from(result.images[i], 'base64'));
             await fs.writeFile(path.join(stills, `${recipe.id}-first.webp`), Buffer.from(result.first, 'base64'));
-            await fs.writeFile(path.join(output, `${recipe.id}.json`), JSON.stringify({ textures: result.textures, meta: { app: 'Mimic Feeder art export', scale: 1 } }));
+            await fs.writeFile(path.join(atlasDir, `${recipe.id}.json`), JSON.stringify({ textures: result.textures, meta: { app: 'Mimic Feeder art export', scale: 1 } }));
             manifest[recipe.id] = result.meta;
             await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 4) + '\n');
             console.log(`${recipe.id}: ${recipe.count} frames, ${result.images.length} atlas page(s)`);
@@ -110,7 +112,7 @@ async function main() {
         // Trim unused atlas space; texture memory follows occupied pixels rather than 2048² per clip.
         for (const recipe of recipes) {
             let atlas;
-            try { atlas = JSON.parse(await fs.readFile(path.join(output, recipe.id + '.json'), 'utf8')); } catch { continue; }
+            try { atlas = JSON.parse(await fs.readFile(path.join(atlasDir, recipe.id + '.json'), 'utf8')); } catch { continue; }
             for (const texture of atlas.textures) {
                 const width = Math.max(...texture.frames.map(f => f.frame.x + f.frame.w)) + 2;
                 const height = Math.max(...texture.frames.map(f => f.frame.y + f.frame.h)) + 2;
@@ -124,7 +126,7 @@ async function main() {
                 await fs.writeFile(path.join(output, texture.image), Buffer.from(data, 'base64'));
                 texture.size = { w: width, h: height };
             }
-            await fs.writeFile(path.join(output, recipe.id + '.json'), JSON.stringify(atlas));
+            await fs.writeFile(path.join(atlasDir, recipe.id + '.json'), JSON.stringify(atlas));
             manifest[recipe.id] = { ...manifest[recipe.id], count: recipe.count, fps: recipe.fps, repeat: recipe.repeat, width: recipe.world[0], height: recipe.world[1], origin: recipe.origin, pixels: recipe.pixels || 1.5, source: recipe.page };
         }
         if (!filter || filter === '--static') {
@@ -149,7 +151,7 @@ async function main() {
             info.inkBounds = await page.evaluate(async ({url,pixels})=>{const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=url;});const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);const data=x.getImageData(0,0,c.width,c.height).data;let l=c.width,t=c.height,r=0,b=0;for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(data[(y*c.width+x)*4+3]>16){l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x+1);b=Math.max(b,y+1);}return r?[l/pixels,t/pixels,r/pixels,b/pixels]:[0,0,1,1];},{url:`http://127.0.0.1:${server.address().port}/unused-assets/mimic-art-pass/runtime-stills/${clip}-first.webp`,pixels:info.pixels});
         }
         for (const [clip, info] of Object.entries(manifest)) {
-            const atlas = JSON.parse(await fs.readFile(path.join(output, clip + '.json'), 'utf8'));
+            const atlas = JSON.parse(await fs.readFile(path.join(atlasDir, clip + '.json'), 'utf8'));
             info.edgeClippedFrames = await page.evaluate(async ({textures,origin}) => {
                 const hits=[];
                 for(const texture of textures){const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=origin+texture.image;});const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height).data;for(const e of texture.frames){const s=e.spriteSourceSize,f=e.frame,z=e.sourceSize;let hit=false;for(let y=0;y<f.h&&!hit;y++)for(let x=0;x<f.w;x++){if((s.x+x===0||s.y+y===0||s.x+x===z.w-1||s.y+y===z.h-1)&&d[((f.y+y)*c.width+f.x+x)*4+3]>16){hit=true;break;}}if(hit)hits.push(e.filename);}}

@@ -18,7 +18,7 @@ The provisional Magnetism activation is retained as acceptable for now. The reje
 
 ## Assets and reproduction
 
-`public/assets/art/` contains registered, trimmed WebP multi-atlases, menu thumbnails, HUD images and `manifest.json`. `src/artManifest.ts` is generated metadata. Atlas source dimensions do not establish collision geometry.
+`public/assets/art/` contains registered, trimmed WebP atlas pages, menu thumbnails, HUD images and `manifest.json`. The exporter writes frame metadata to `src/art-atlases/` and clip metadata to `src/artManifest.ts`. Vite bundles both so the loader can request artwork without fetching each atlas description first. Atlas source dimensions do not establish collision geometry.
 
 `node scripts/export-art.js` reproduces the runtime exports from the selected sources in `unused-assets/mimic-art-pass/`. Recipes are in `scripts/art/clips.js`. A comma-separated prefix argument can export selected clips; `--static` exports backgrounds/icons/thumbnails, and `--compact` trims atlas space and refreshes metadata. The exporter uses the project's headless Playwright Chromium. It measures occupied bounds, shares identical frame rectangles, trims unused atlas space and checks frame edges. Full-canvas representative stills stay in `unused-assets/mimic-art-pass/runtime-stills/` for export references; the game reuses atlas frames instead of loading those images again. It does not generate new artwork. Keep the selected study sources and legacy reference assets with the export recipes when preserving the work.
 
@@ -26,7 +26,7 @@ The preview branch retains the source files loaded by the export recipes and the
 
 ## Verification
 
-The initial integration passed `npm run check`: tooling lint, strict TypeScript, all 124 unit tests, production build and the complete Playwright playtest under the production base path and CSP. The new runtime-art check was first run against the pre-integration build and failed as intended. Added assertions cover the registered mimic/background, unchanged mimic footprint, both human variants with identical original geometry, exact pause-frame behavior, and leading-edge registration of the larger pickups with unchanged body sizes. Loading tests now exercise an atlas image retry and a missing atlas JSON with Reload recovery.
+The initial integration passed `npm run check`: tooling lint, strict TypeScript, all 124 unit tests, production build and the complete Playwright playtest under the production base path and CSP. The new runtime-art check was first run against the pre-integration build and failed as intended. Added assertions cover the registered mimic/background, unchanged mimic footprint, both human variants with identical original geometry, exact pause-frame behavior, and leading-edge registration of the larger pickups with unchanged body sizes. Loading tests exercise an atlas image retry and a missing atlas image with Reload recovery.
 
 All 84 runtime clips (1,827 timeline frames; 1,676 unique images) fit atlas pages no larger than 2048 pixels. No rendered frame touches an export edge above alpha 16. The cat landing's lowest occupied row stays fixed through all 12 landing frames. Compressed animation atlases total about 18.1 MiB; their raw RGBA area is about 225.1 MiB before browser-specific allocation. These are asset sizes, not a measured GPU-memory budget or FPS benchmark.
 
