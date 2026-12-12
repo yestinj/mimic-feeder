@@ -1,5 +1,6 @@
+import { addArt, setArt } from '../art';
 import * as Phaser from 'phaser';
-import { TEXTURES, backgroundKey } from '../assets';
+import { backgroundKey } from '../assets';
 import { DESIGN_HEIGHT, DESIGN_WIDTH, GROUND_Y } from '../config';
 import { playSound } from '../audio';
 import { Ambience } from '../game/ambience';
@@ -80,28 +81,26 @@ export class TitleScene extends Phaser.Scene {
 
     private addMimic(): void {
         this.add.ellipse(1520, GROUND_Y - 4, 190, 26, COLOURS.ink, 0.5);
-        const chest = this.add.image(1520, GROUND_Y, TEXTURES.chestClosed).setOrigin(0.5, 1).setScale(0.75);
-        // A slow breath (on scaleY, so the hop below moves y and angle instead).
-        this.tweens.add({ targets: chest, scaleY: 0.77, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+        const chest = addArt(this, 1520, GROUND_Y, 'mimic-closed', 1.5);
         // Now and then the lid lifts for a peek; most times it then flips open with a hop and a wiggle,
         // has a look round, and settles back down.
         const close = (): void => {
-            chest.setTexture(TEXTURES.chestAjar);
+            setArt(chest, 'mimic-ajar', 1.5);
             this.time.delayedCall(LID_SETTLE_MS, () => {
-                chest.setTexture(TEXTURES.chestClosed);
+                setArt(chest, 'mimic-closed', 1.5);
                 playSound(this, 'lidShut');
                 this.time.delayedCall(Phaser.Math.Between(LID_EVERY_MS.min, LID_EVERY_MS.max), look);
             });
         };
         const look = (): void => {
-            chest.setTexture(TEXTURES.chestAjar);
+            setArt(chest, 'mimic-ajar', 1.5);
             playSound(this, 'lidLift');
             if (Math.random() < LID_PEEK_ONLY) {
                 this.time.delayedCall(Phaser.Math.Between(700, 1100), close);
                 return;
             }
             this.time.delayedCall(Phaser.Math.Between(300, 450), () => {
-                chest.setTexture(TEXTURES.chestOpen);
+                setArt(chest, 'mimic-open', 1.5);
                 playSound(this, 'lidOpen');
                 if (!prefersReducedMotion()) {
                     this.tweens.add({ targets: chest, y: GROUND_Y - 14, duration: 140, yoyo: true, ease: 'Quad.Out' });

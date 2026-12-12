@@ -278,7 +278,7 @@ export class HudScene extends Phaser.Scene {
         switch (event.type) {
             case 'zone':
                 if (event.boss) {
-                    this.notifications.bossCard(STRINGS.boss.name, STRINGS.notices.bossFight);
+                    this.notifications.bossCard(STRINGS.boss.name);
                 } else if (event.newFloor) {
                     this.notifications.banner(floorTitle(event.floor));
                 } else {

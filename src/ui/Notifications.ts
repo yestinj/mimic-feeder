@@ -16,6 +16,7 @@ const BANNER_HEIGHT = 157;
 const BANNER_HOLD_MS = 1800;
 /** The boss's entrance stays up a little longer. */
 const BOSS_HOLD_MS = 2400;
+const BOSS_BANNER_Y = 360;
 /** The dungeon's warning stays up longer (4 s in all, as in the p5 game). */
 const JUDGMENT_WARNING_HOLD_MS = 3500;
 const TOAST_Y = 132;
@@ -34,7 +35,7 @@ interface Notice {
     readonly achievement?: Achievement;
     /** A banner in the Ninefold Judgment's colours, with a line under the title. */
     readonly judgment?: boolean;
-    /** The boss's entrance: its name, large, with "Boss fight" above it. */
+    /** The boss's entrance: one large name below its painted body. */
     readonly boss?: boolean;
 }
 
@@ -84,9 +85,9 @@ export class Notifications {
         this.enqueue(this.toasts, this.toastShowing, { title: STRINGS.achievements.unlocked, detail: name, achievement }, () => this.nextToast());
     }
 
-    /** A boss arrives: its name on the banner, with `kicker` ("Boss fight") above, held a little longer. */
-    bossCard(name: string, kicker: string): void {
-        this.enqueue(this.banners, this.bannerShowing, { title: name, detail: kicker, boss: true }, () => this.nextBanner());
+    /** A boss arrives: one headline below the boss, held a little longer. */
+    bossCard(name: string): void {
+        this.enqueue(this.banners, this.bannerShowing, { title: name, boss: true }, () => this.nextBanner());
     }
 
     /** The dungeon's warning after five cats: a judgment-coloured banner. */
@@ -165,11 +166,20 @@ export class Notifications {
     }
 
     /** How many notices are on screen, how many of those can be seen, and how many toasts are faded (for the playtest). */
-    get counts(): { readonly showing: number; readonly visible: number; readonly faded: number } {
+    get counts(): { readonly showing: number; readonly visible: number; readonly faded: number; readonly boss: { readonly lines: readonly string[]; readonly bounds: Rect } | null } {
+        const banner = this.shown.find(container => container.getData('kind') === 'banner');
+        const content = banner?.getData('content') as Phaser.GameObjects.Container | undefined;
+        const ribbon = content?.list.find(part => part instanceof Phaser.GameObjects.NineSlice) as Phaser.GameObjects.NineSlice | undefined;
+        const bounds = ribbon?.getBounds();
+        const boss = this.bannerShowing?.boss && content && bounds ? {
+            lines: content.list.filter((part): part is Phaser.GameObjects.Text => part instanceof Phaser.GameObjects.Text).map(part => part.text),
+            bounds: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height },
+        } : null;
         return {
             showing: this.shown.length,
             visible: this.shown.filter((container) => container.visible).length,
             faded: this.shown.filter((container) => container.getData('faded') === true).length,
+            boss,
         };
     }
 
@@ -242,11 +252,10 @@ export class Notifications {
             return;
         }
         if (notice.boss) {
-            const glow = this.scene.add.image(0, 0, UI.glow).setTint(COLOURS.ember).setDisplaySize(1100, 360).setAlpha(0.35);
-            const kicker = addText(this.scene, 0, -50, (notice.detail ?? '').toUpperCase(), TYPE.small, { bold: true, colour: '#ff8f80', letterSpacing: 8 }).setOrigin(0.5);
-            const name = addText(this.scene, 0, 12, notice.title, TYPE.banner, { role: 'display', bold: true, colour: '#ffcf9a' }).setOrigin(0.5);
-            const ribbon = this.scene.add.nineslice(0, 6, UI.banner, undefined, Math.max(820, name.width + SLICE.banner * 2 + SPACE.l), BANNER_HEIGHT + 30, SLICE.banner, SLICE.banner);
-            this.show([glow, ribbon, kicker, name], BANNER_Y, BOSS_HOLD_MS, 0, () => this.nextBanner(), 'banner');
+            const glow = this.scene.add.image(0, 0, UI.glow).setTint(COLOURS.ember).setDisplaySize(1100, 220).setAlpha(0.25);
+            const name = addText(this.scene, 0, -2, notice.title, TYPE.banner, { role: 'display', bold: true, colour: '#ffcf9a' }).setOrigin(0.5);
+            const ribbon = this.scene.add.nineslice(0, 0, UI.banner, undefined, Math.max(820, name.width + SLICE.banner * 2 + SPACE.l), BANNER_HEIGHT, SLICE.banner, SLICE.banner);
+            this.show([glow, ribbon, name], BOSS_BANNER_Y, BOSS_HOLD_MS, 0, () => this.nextBanner(), 'banner');
             return;
         }
         const text = addText(this.scene, 0, -2, notice.title, TYPE.banner, { role: 'display', bold: true, colour: TEXT_COLOURS.gold }).setOrigin(0.5);

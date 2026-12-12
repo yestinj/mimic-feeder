@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Human and elf falling motion</title>
+<style>
+    body { margin: 0; background: #15120f; color: #f0e3cc; font: 17px system-ui,sans-serif; }
+    main { max-width: 1280px; margin: 18px auto; }
+    nav { padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 12px; }
+    button { padding: 10px 16px; background: #332a20; color: inherit; border: 1px solid #8b7352; border-radius: 6px; font: inherit; cursor: pointer; }
+    button[aria-pressed="true"] { background: #645033; }
+    canvas { display: block; width: 100%; }
+    p { padding: 0 20px; color: #c7bba5; }
+</style>
+<main>
+    <nav><button id="fall" aria-pressed="true">Falling</button><button id="grabbed" aria-pressed="false">Grabbed</button><button id="pause">Pause</button><button id="scale" aria-pressed="false">Small row 2×</button></nav>
+    <canvas id="motion" width="1280" height="800" aria-label="Human male, human female, elf male and elf female with continuous falling and grabbed animation"></canvas>
+    <p>Enlarged motion above, representative small display sizes below. The waist stays registered. Full cycles use continuous limb and cloth motion; no rapid pose swapping.</p>
+</main>
+<script src="./motion-layout-v1.js"></script>
+<script src="./motion-v1.js"></script>
+<script src="./motion-study-v1.js"></script>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fireball — flowing tail and impact splash</title>
+<style>
+    html,body{margin:0;background:#171617;color:#f2e7d0;font:15px/1.5 sans-serif;}
+    main{max-width:1280px;margin:20px auto;padding:0 16px;}h1{font-size:21px;margin:0 0 6px;}
+    p{color:#c7cbd1;margin:8px 0 12px;}nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0;}
+    button{padding:8px 14px;background:#352c29;color:#f0e7d3;border:1px solid #927a5c;border-radius:6px;cursor:pointer;font:inherit;}
+    button[aria-pressed="true"]{background:#594536;border-color:#d8ba84;}canvas{display:block;width:100%;height:auto;}
+</style>
+<main>
+    <h1>Fireball — flowing tail and impact splash</h1>
+    <p>A rounded hot head, upward-streaming flame and sparse embers. The tail flows continuously while the leading edge stays registered.</p>
+    <canvas id="concept" width="1280" height="400" aria-label="Fireball close-up, impact splash and native-size samples."></canvas>
+    <nav aria-label="Preview controls">
+        <button id="game-view" aria-pressed="true">Game scale</button><button id="detail-view" aria-pressed="false">2× detail</button>
+        <button id="floor-hit" aria-pressed="true">Floor impact</button><button id="mimic-hit" aria-pressed="false">Mimic contact</button>
+        <button id="pause">Pause</button><label><input id="guides" type="checkbox"> Show contact guide</label>
+    </nav>
+    <canvas id="motion" width="1280" height="720" aria-label="Fast-falling fireball and a flame splash on contact."></canvas>
+    <p>Floor 4 Zone 1 speed: 886 game pixels/second, three times the regular fall speed. Buried Crypts background · illustrative mimic XP Level 6.</p>
+    <p>Proposed hot head: 96 pixels wide, with a 132-pixel decorative tail. Optional guides show the current padded contact square. Final body registration remains an integration decision.</p>
+    <p>The 2× view enlarges the whole scene uniformly. Standalone art proof; game speed, Shadow Bolt pass-through and gameplay are unchanged.</p>
+</main>
+<script src="./layout-v1.js"></script><script src="./fireball-motion-v1.js"></script>
+<script>
+    const images={},paths={background:'../../legacy-art/backgrounds/buried-crypts.webp',closed:'../frames/frame0000.png',core:'./components-v1/core.png',tail:'./components-v1/tail.png',splash:'./components-v1/splash.png',ember:'./components-v1/ember.png'};
+    const canvas=document.querySelector('#motion'),ctx=canvas.getContext('2d'),board=document.querySelector('#concept').getContext('2d');
+    const world=document.createElement('canvas');world.width=1920;world.height=1080;const wc=world.getContext('2d'),guides=document.querySelector('#guides');
+    const S=1080/768,groundY=1054,mimicWidth=282*0.4*S*1.05**5,mimicHeight=212*0.4*S*1.05**5,mimicArtScale=Math.min(mimicWidth/370,mimicHeight/300);
+    const contactSize=175.78125,noseOffsetY=contactSize/2,fallSpeed=120*1.75*S*3,startY=-120;
+    let art,mode='game',impactMode='floor',lastMs=0,paused=false,previous=null,elapsed=0;
+    function stateAt(ms,hitMode=impactMode){
+        ms=((ms%3600)+3600)%3600;
+        const surfaceY=groundY-(hitMode==='mimic'?mimicHeight:0),hitY=surfaceY-noseOffsetY,hitAt=(hitY-startY)/fallSpeed*1000;
+        return {ms,x:hitMode==='mimic'?960:650,y:Math.min(hitY,startY+fallSpeed*ms/1000),surfaceY,hitAt,impactAge:ms-hitAt,visible:ms<hitAt,impactMode:hitMode,fallSpeed,contactSize,mimicWidth,mimicHeight,...art.stateAt(ms)};
+    }
+    function concept(ms){
+        board.fillStyle='#211e1b';board.fillRect(0,0,1280,400);board.fillStyle='#f1e5d0';board.font='22px sans-serif';
+        board.fillText('Fireball — close-up',30,36);board.fillText('Contact splash — enlarged',430,36);board.fillText('Proposed game size',900,36);
+        art.draw(board,210,220,ms,1.35);
+        board.save();board.beginPath();board.rect(430,65,430,325);board.clip();
+        board.strokeStyle='#786c61';board.lineWidth=2;board.beginPath();board.moveTo(455,315);board.lineTo(835,315);board.stroke();
+        const age=((ms%2400)+2400)%2400-900,scale=1.05;
+        if(age<0&&age>=-400)art.draw(board,640,315-noseOffsetY*scale+age/1000*fallSpeed*scale,ms,scale);
+        art.drawImpact(board,640,315,age,scale);board.restore();
+        board.fillStyle='#383330';board.fillRect(895,80,150,240);board.fillStyle='#939095';board.fillRect(1065,80,150,240);
+        art.draw(board,970,205,ms);art.draw(board,1140,205,ms);
+        board.fillStyle='#c1cbd0';board.font='17px sans-serif';board.fillText('Flowing flame · splash and embers',430,365);
+        board.fillText('96-pixel head · 132-pixel tail',895,350);
+    }
+    function draw(ms){
+        lastMs=ms;const state=stateAt(ms),factor=Math.max(1920/images.background.width,1080/images.background.height);
+        wc.clearRect(0,0,1920,1080);wc.drawImage(images.background,(1920-images.background.width*factor)/2,1080-images.background.height*factor,images.background.width*factor,images.background.height*factor);
+        wc.save();if(impactMode==='mimic'&&state.impactAge>=0&&state.impactAge<500)wc.globalAlpha=Math.floor(state.impactAge/75)%2?0.55:1;
+        wc.drawImage(images.closed,960-224*mimicArtScale,groundY-420*mimicArtScale,448*mimicArtScale,448*mimicArtScale);wc.restore();
+        if(state.visible)art.draw(wc,state.x,state.y,state.ms);
+        art.drawImpact(wc,state.x,state.surfaceY,state.impactAge);
+        if(guides.checked){
+            wc.save();wc.strokeStyle='#f2d598';wc.lineWidth=2;wc.setLineDash([7,5]);wc.strokeRect(960-mimicWidth/2,groundY-mimicHeight,mimicWidth,mimicHeight);
+            if(state.visible){wc.strokeRect(state.x-contactSize/2,state.y-contactSize/2,contactSize,contactSize);wc.strokeStyle='#bdeeff';wc.setLineDash([]);wc.beginPath();wc.arc(state.x,state.y+noseOffsetY,5,0,Math.PI*2);wc.stroke();}wc.restore();
+        }
+        if(mode==='detail')ctx.drawImage(world,480,540,960,540,0,0,1280,720);else ctx.drawImage(world,0,0,1280,720);
+        ctx.fillStyle='#f2e7d0';ctx.font='21px sans-serif';ctx.fillText((mode==='detail'?'2× detail':'Game scale')+' · '+(impactMode==='floor'?'Floor impact':'Mimic contact'),24,34);
+        concept(ms);window.lastProofState={...state,viewMode:mode};
+    }
+    function setView(value){mode=value;document.querySelector('#game-view').setAttribute('aria-pressed',String(value==='game'));document.querySelector('#detail-view').setAttribute('aria-pressed',String(value==='detail'));draw(lastMs);}
+    function setImpact(value){impactMode=value;document.querySelector('#floor-hit').setAttribute('aria-pressed',String(value==='floor'));document.querySelector('#mimic-hit').setAttribute('aria-pressed',String(value==='mimic'));draw(lastMs);}
+    document.querySelector('#game-view').onclick=()=>setView('game');document.querySelector('#detail-view').onclick=()=>setView('detail');
+    document.querySelector('#floor-hit').onclick=()=>setImpact('floor');document.querySelector('#mimic-hit').onclick=()=>setImpact('mimic');
+    document.querySelector('#pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'Play':'Pause';};guides.onchange=()=>draw(lastMs);
+    Promise.all(Object.entries(paths).map(([key,path])=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>{images[key]=image;resolve();};image.onerror=()=>reject(new Error('Could not load '+path));image.src=path;}))).then(()=>{
+        art=window.createFireballArt(images,window.fireballLayout);window.drawFireballProof=draw;window.fireballSnapshot=stateAt;window.fireballArt=art;window.previewReady=true;
+        function tick(now){const delta=previous===null?0:now-previous;previous=now;if(!paused&&!window.captureMode){elapsed+=delta;draw(elapsed);}requestAnimationFrame(tick);}
+        draw(0);requestAnimationFrame(tick);
+    }).catch(error=>{document.body.textContent=error.message;throw error;});
+</script>
+</html>

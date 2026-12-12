@@ -6,6 +6,7 @@
 // With reduced motion the particles stop and the lights hold steady, and
 // that follows the setting as it changes.
 import * as Phaser from 'phaser';
+import { backgroundKey } from '../assets';
 import { DESIGN_HEIGHT, DESIGN_WIDTH, GROUND_Y } from '../config';
 import { prefersReducedMotion } from '../motion';
 import { onProfileChange } from '../profile';
@@ -68,35 +69,136 @@ interface Light {
 
 /** The light sources in each floor's background (by index in FLOORS), marked by eye. */
 const BACKGROUND_LIGHTS: readonly (readonly Light[])[] = [
-    // Upper Dungeon: two wall torches.
-    [{ u: 0.076, v: 0.438, kind: 'torch' }, { u: 0.923, v: 0.438, kind: 'torch' }],
-    // Ageing Lower Halls: a hanging lantern.
-    [{ u: 0.173, v: 0.438, kind: 'lantern' }],
-    // Lower Undercroft: two lanterns.
-    [{ u: 0.196, v: 0.545, kind: 'lantern' }, { u: 0.829, v: 0.322, kind: 'lantern' }],
-    // Buried Crypts: light pooling on the floor, and a faint glow down the side passages.
-    [{ u: 0.5, v: 0.77, kind: 'pool' }, { u: 0.207, v: 0.552, kind: 'spectral' }, { u: 0.794, v: 0.552, kind: 'spectral' }],
-    // Ancient Catacombs: spectral glows in the alcoves.
-    [{ u: 0.104, v: 0.626, kind: 'spectral' }, { u: 0.48, v: 0.442, kind: 'spectral' }, { u: 0.48, v: 0.681, kind: 'spectral' }, { u: 0.69, v: 0.635, kind: 'spectral' }],
-    // Root-Choked Necropolis: spectral glows, and embers in the cracks.
-    [{ u: 0.615, v: 0.331, kind: 'spectral' }, { u: 0.256, v: 0.424, kind: 'spectral' }, { u: 0.628, v: 0.598, kind: 'spectral' }, { u: 0.33, v: 0.69, kind: 'lava' }],
-    // Underworld Depths: lava falls.
     [
-        { u: 0.076, v: 0.3, kind: 'lava' }, { u: 0.739, v: 0.424, kind: 'lava' }, { u: 0.918, v: 0.552, kind: 'lava' },
-        { u: 0.104, v: 0.626, kind: 'lava' }, { u: 0.283, v: 0.626, kind: 'lava' }, { u: 0.649, v: 0.608, kind: 'lava' },
+        {
+            "u": 0.06068,
+            "v": 0.47172,
+            "kind": "torch"
+        },
+        {
+            "u": 0.93877,
+            "v": 0.47044,
+            "kind": "torch"
+        }
     ],
-    // Infernal Ruins: rivers of fire.
     [
-        { u: 0.177, v: 0.516, kind: 'lava' }, { u: 0.815, v: 0.497, kind: 'lava' }, { u: 0.794, v: 0.727, kind: 'lava' },
-        { u: 0.076, v: 0.727, kind: 'lava' }, { u: 0.2, v: 0.313, kind: 'lava' }, { u: 0.905, v: 0.663, kind: 'lava' },
+        {
+            "u": 0.15998,
+            "v": 0.4726,
+            "kind": "lantern"
+        }
     ],
-    // Void Threshold: lava at the edges, the void opening in the middle.
     [
-        { u: 0.145, v: 0.424, kind: 'lava' }, { u: 0.849, v: 0.552, kind: 'lava' }, { u: 0.083, v: 0.681, kind: 'lava' },
-        { u: 0.829, v: 0.7, kind: 'lava' }, { u: 0.5, v: 0.608, kind: 'void' },
+        {
+            "u": 0.15352,
+            "v": 0.60378,
+            "kind": "lantern"
+        },
+        {
+            "u": 0.84062,
+            "v": 0.36069,
+            "kind": "lantern"
+        }
     ],
-    // Abyss: the void's light.
-    [{ u: 0.5, v: 0.737, kind: 'void' }, { u: 0.5, v: 0.86, kind: 'void' }],
+    [
+        {
+            "u": 0.5,
+            "v": 0.875,
+            "kind": "pool"
+        },
+        {
+            "u": 0.17756,
+            "v": 0.61533,
+            "kind": "spectral"
+        },
+        {
+            "u": 0.80447,
+            "v": 0.61429,
+            "kind": "spectral"
+        }
+    ],
+    [
+        {
+            "u": 0.09134,
+            "v": 0.68793,
+            "kind": "spectral"
+        },
+        {
+            "u": 0.50953,
+            "v": 0.51144,
+            "kind": "spectral"
+        },
+        {
+            "u": 0.51188,
+            "v": 0.70687,
+            "kind": "spectral"
+        },
+        {
+            "u": 0.93312,
+            "v": 0.69325,
+            "kind": "spectral"
+        }
+    ],
+    [
+        {
+            "u": 0.27,
+            "v": 0.5,
+            "kind": "spectral"
+        },
+        {
+            "u": 0.64,
+            "v": 0.31,
+            "kind": "spectral"
+        }
+    ],
+    [
+        {
+            "u": 0.065,
+            "v": 0.4,
+            "kind": "lava"
+        },
+        {
+            "u": 0.91,
+            "v": 0.57,
+            "kind": "lava"
+        }
+    ],
+    [
+        {
+            "u": 0.14,
+            "v": 0.41,
+            "kind": "lava"
+        },
+        {
+            "u": 0.88,
+            "v": 0.61,
+            "kind": "lava"
+        }
+    ],
+    [
+        {
+            "u": 0.085,
+            "v": 0.7,
+            "kind": "lava"
+        },
+        {
+            "u": 0.9,
+            "v": 0.69,
+            "kind": "lava"
+        },
+        {
+            "u": 0.5,
+            "v": 0.78,
+            "kind": "void"
+        }
+    ],
+    [
+        {
+            "u": 0.5,
+            "v": 0.83,
+            "kind": "void"
+        }
+    ]
 ];
 
 /** What fills the air on each floor (Floor 1 first; deeper floors use the last). */
@@ -112,10 +214,6 @@ const FLOOR_AIR: readonly (readonly Air[])[] = [
 function airFor(floor: number): readonly Air[] {
     return FLOOR_AIR[Math.min(floor, FLOOR_AIR.length) - 1] ?? ['dust'];
 }
-
-/** Every background is this size, scaled to cover the screen and anchored to its bottom edge. */
-const ART = { width: 1448, height: 1086 } as const;
-const ART_SCALE = Math.max(DESIGN_WIDTH / ART.width, DESIGN_HEIGHT / ART.height);
 
 /** Fades a particle in and out over its life, up to `peak`. */
 const fadeInOut = (peak: number) => ({
@@ -271,10 +369,12 @@ export class Ambience {
         this.lights.forEach(({ glow }) => {
             this.scene.tweens.add({ targets: glow, alpha: 0, duration: LIGHT_FADE_MS, onComplete: () => glow.destroy() });
         });
+        const art = this.scene.textures.getFrame(backgroundKey(this.background));
+        const artScale = Math.max(DESIGN_WIDTH / art.width, DESIGN_HEIGHT / art.height);
         this.lights = (BACKGROUND_LIGHTS[this.background] ?? []).map(({ u, v, kind }, i) => {
             const look = LIGHT_LOOKS[kind];
-            const x = DESIGN_WIDTH / 2 + (u - 0.5) * ART.width * ART_SCALE;
-            const y = DESIGN_HEIGHT - (1 - v) * ART.height * ART_SCALE;
+            const x = DESIGN_WIDTH / 2 + (u - 0.5) * art.width * artScale;
+            const y = DESIGN_HEIGHT - (1 - v) * art.height * artScale;
             const glow = this.scene.add.image(x, y, UI.glow).setTint(look.tint).setDisplaySize(look.size, look.size)
                 .setBlendMode(Phaser.BlendModes.ADD).setDepth(this.depth).setAlpha(0);
             const light: Flickering = { glow, look, seed: this.background * 10 + i, scale: glow.scaleX, fade: 0 };
@@ -296,7 +396,7 @@ export class Ambience {
             const level = this.still
                 ? 0.5
                 : (1 - look.flutter) * smoothNoise(seconds * look.rate, seed) + look.flutter * smoothNoise(seconds * look.flutterRate, seed + 0.5);
-            light.glow.setAlpha(light.fade * (look.low + (look.high - look.low) * level));
+            light.glow.setAlpha(light.fade * 0.45 * (look.low + (look.high - look.low) * level));
             light.glow.setScale(light.scale * (1 - LIGHT_SWELL / 2 + LIGHT_SWELL * level));
         }
     }

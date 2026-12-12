@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
-import { ANIMATIONS, TEXTURES, firstFrame } from '../assets';
+import { TEXTURES } from '../assets';
+import { addArt } from '../art';
 import { playSound } from '../audio';
 import { DESIGN_HEIGHT, DESIGN_WIDTH, GROUND_Y, RUN_SCALE, SIZE_SCALE } from '../config';
 import { prefersReducedMotion } from '../motion';
@@ -189,12 +190,8 @@ export class Judgment {
             trailing: [trailingMin * SIZE_SCALE, trailingMax * SIZE_SCALE] as const,
         };
         for (const { x, above, delayMs } of waveFireballs(wave, shape, this.rng)) {
-            const sprite = this.scene.add.sprite(x, FIREBALL_SIZE / 2 - above, firstFrame('fireball'))
-                .setDisplaySize(FIREBALL_SIZE, FIREBALL_SIZE)
-                .setAngle(90)
-                .setDepth(this.fireballDepth)
-                .setVisible(delayMs <= 0);
-            sprite.play({ key: ANIMATIONS.fireball, startFrame: wave % 30 });
+            const sprite = addArt(this.scene, x, FIREBALL_SIZE / 2 - above, 'fireball', FIREBALL_SIZE / 175.78125)
+                .setDepth(this.fireballDepth).setVisible(delayMs <= 0);
             this.fireballs.push({ sprite, speed, delayMs });
         }
         this.wavesReleased += 1;

@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mimic tentacle motion study</title>
+<style>
+    html, body { margin: 0; background: #140f0d; color: #f3e6c8; font: 16px sans-serif; }
+    body { display: grid; place-content: center; min-height: 100vh; }
+    canvas { width: min(800px, 100vw); height: auto; display: block; }
+</style>
+<canvas width="800" height="600" aria-label="Two organic tentacles lash out, curl around creatures, and pull them into the mimic's mouth."></canvas>
+<script src="../humanoid-readability/motion-v1.js"></script>
+<script src="fall-rig-layout.js"></script>
+<script>
+    const canvas = document.querySelector('canvas');
+    const ctx = canvas.getContext('2d');
+    const goblinStudy = new URLSearchParams(location.search).has('goblin-study');
+    const dwarfStudy = new URLSearchParams(location.search).has('dwarf-study');
+    const wraithStudy = new URLSearchParams(location.search).has('wraith-study');
+    const humanStudy = new URLSearchParams(location.search).has('human-study');
+    const elfStudy = new URLSearchParams(location.search).has('elf-study');
+    const dragonStudy = new URLSearchParams(location.search).has('dragon-study');
+    const smoothDragon = dragonStudy && new URLSearchParams(location.search).has('dragon-smooth');
+    let dragonMotion = null;
+    const pairedStudy = humanStudy || elfStudy;
+    const creatureStudy = dragonStudy ? 'dragon' : elfStudy ? 'elf' : humanStudy ? 'human' : wraithStudy ? 'wraith' : dwarfStudy ? 'dwarf' : goblinStudy ? 'goblin' : null;
+    const paths = {
+        background: '../../legacy-art/backgrounds/upper-dungeon.webp',
+        closed: '../frames/frame0000.png',
+        ajar: '../frames/frame0001.png',
+        opening: '../frames/frame0002.png',
+        open: '../frames/frame0003.png',
+        human: '../../legacy-art/human.png',
+        goblin: '../../legacy-art/goblin.png',
+        slot: '../../../src/ui/kit/ability-slot.svg',
+        icon: './icon-tentacles-proposal.svg',
+    };
+    if (dragonStudy) {
+        Object.assign(paths, {
+            glide: '../dragon/frames/glide.png',
+            wingUp: '../dragon/frames/wing-up.png',
+            wingDown: '../dragon/frames/wing-down.png',
+            escapePose: '../dragon/frames/escape.png',
+            grabbedA: '../dragon/frames/grabbed-a.png',
+            grabbedB: '../dragon/frames/grabbed-b.png',
+        });
+        if (smoothDragon) Object.assign(paths, {
+            rigBody: '../dragon/layers-v2/body.png',
+            rigLeftWing: '../dragon/layers-v2/left-wing.png',
+            rigRightWing: '../dragon/layers-v2/right-wing.png',
+        });
+    } else if (pairedStudy) {
+        for (const variant of ['male', 'female']) {
+            for (const [name, file] of [['FallingA', 'falling-a'], ['FallingB', 'falling-b'], ['FallingC', 'falling-c'], ['GrabbedA', 'grabbed-a'], ['GrabbedB', 'grabbed-b']]) {
+                const folder = humanStudy && variant === 'female' ? 'frames-v2' : 'frames';
+                paths[variant + name] = `../${creatureStudy}/${variant}/${folder}/${file}.png`;
+            }
+        }
+    } else if (creatureStudy) {
+        Object.assign(paths, {
+            fallingA: `../${creatureStudy}/frames/falling-a.png`,
+            fallingB: `../${creatureStudy}/frames/falling-b.png`,
+            fallingC: `../${creatureStudy}/frames/falling-c.png`,
+            grabbedA: `../${creatureStudy}/frames/grabbed-a.png`,
+            grabbedB: `../${creatureStudy}/frames/grabbed-b.png`,
+        });
+    }
+    const images = {};
+    const spectralCanvas = wraithStudy ? document.createElement('canvas') : null;
+    if (spectralCanvas) spectralCanvas.width = spectralCanvas.height = 640;
+    const spectralContext = spectralCanvas?.getContext('2d');
+    const clamp = (n, min = 0, max = 1) => Math.max(min, Math.min(max, n));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const size = 336;
+    const chest = { x: 232, y: 267, size };
+    const mouth = { x: 400, y: chest.y + 245 * size / 448 };
+    const castAt = 650;
+    const reachMs = 180;
+    const pullMs = 1000;
+    const loopMs = 3000;
+    const actorSize = dragonStudy ? 260 : elfStudy ? 210 : humanStudy ? 192 : wraithStudy ? 185 : dwarfStudy ? 170 : 142;
+    const targets = dragonStudy ? [
+        { kind: 'dragon', variant: null, x: 600, y: 175, speed: 66, width: actorSize, height: actorSize, side: 1 },
+    ] : creatureStudy ? [
+        { kind: creatureStudy, variant: pairedStudy ? 'male' : null, x: 208, y: 135, speed: 75, width: actorSize, height: actorSize, side: -1 },
+        { kind: creatureStudy, variant: pairedStudy ? 'female' : null, x: 600, y: 185, speed: 66, width: actorSize, height: actorSize, side: 1 },
+    ] : [
+        { kind: 'human', x: 208, y: 135, speed: 75, width: 48, height: 50, side: -1 },
+        { kind: 'goblin', x: 600, y: 185, speed: 66, width: 53, height: 53, side: 1 },
+    ];
+
+    function cubic(a, b, c, d, t) {
+        const s = 1 - t;
+        return {
+            x: s * s * s * a.x + 3 * s * s * t * b.x + 3 * s * t * t * c.x + t * t * t * d.x,
+            y: s * s * s * a.y + 3 * s * s * t * b.y + 3 * s * t * t * c.y + t * t * t * d.y,
+        };
+    }
+
+    function ribbon(points) {
+        const left = [];
+        const right = [];
+        points.forEach((p, i) => {
+            const before = points[Math.max(0, i - 1)];
+            const after = points[Math.min(points.length - 1, i + 1)];
+            const length = Math.hypot(after.x - before.x, after.y - before.y) || 1;
+            p.nx = -(after.y - before.y) / length;
+            p.ny = (after.x - before.x) / length;
+            left.push({ x: p.x + p.nx * p.radius, y: p.y + p.ny * p.radius });
+            right.push({ x: p.x - p.nx * p.radius, y: p.y - p.ny * p.radius });
+        });
+        return [...left, ...right.reverse()];
+    }
+
+    function outline(points) {
+        const boundary = ribbon(points);
+        ctx.beginPath();
+        boundary.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+    }
+
+    function drawFlesh(points) {
+        if (points.length < 2) return;
+        outline(points);
+        ctx.fillStyle = '#56233c';
+        ctx.strokeStyle = '#1e101b';
+        ctx.lineWidth = 2.5;
+        ctx.lineJoin = 'round';
+        ctx.fill();
+        ctx.stroke();
+        ctx.save();
+        outline(points);
+        ctx.clip();
+        // Shading follows the local surface rather than a world-space stripe.
+        for (let i = 1; i < points.length; i++) {
+            const a = points[i - 1];
+            const b = points[i];
+            for (let strip = 0; strip < 15; strip++) {
+                const n0 = -1 + strip * 2 / 15;
+                const n1 = -1 + (strip + 1) * 2 / 15;
+                const n = (n0 + n1) / 2;
+                const light = 0.22 + 0.48 * Math.sqrt(Math.max(0, 1 - n * n)) + 0.13 * Math.exp(-Math.pow((n - 0.35) / 0.2, 2));
+                const shade = light + 0.025 * Math.sin(i * 0.43);
+                ctx.fillStyle = `rgb(${Math.round(155 * shade)},${Math.round(66 * shade)},${Math.round(91 * shade)})`;
+                ctx.beginPath();
+                ctx.moveTo(a.x + a.nx * a.radius * n0, a.y + a.ny * a.radius * n0);
+                ctx.lineTo(b.x + b.nx * b.radius * n0, b.y + b.ny * b.radius * n0);
+                ctx.lineTo(b.x + b.nx * b.radius * n1, b.y + b.ny * b.radius * n1);
+                ctx.lineTo(a.x + a.nx * a.radius * n1, a.y + a.ny * a.radius * n1);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+        // A thin broken highlight and fine folds connect it to the mouth's flesh.
+        ctx.lineCap = 'round';
+        for (let i = 2; i < points.length - 2; i += 2) {
+            const a = points[i - 1];
+            const b = points[i + 1];
+            ctx.strokeStyle = 'rgba(195,113,147,0.32)';
+            ctx.lineWidth = Math.max(0.6, points[i].radius * 0.16);
+            ctx.beginPath();
+            ctx.moveTo(a.x + a.nx * a.radius * 0.48, a.y + a.ny * a.radius * 0.48);
+            ctx.lineTo(b.x + b.nx * b.radius * 0.48, b.y + b.ny * b.radius * 0.48);
+            ctx.stroke();
+        }
+        for (let i = 7; i < points.length - 4; i += 8) {
+            const p = points[i];
+            ctx.lineWidth = 0.75;
+            ctx.strokeStyle = 'rgba(25,8,22,0.36)';
+            ctx.beginPath();
+            ctx.moveTo(p.x - p.nx * p.radius * 0.85, p.y - p.ny * p.radius * 0.85);
+            ctx.quadraticCurveTo(p.x + p.ny * 2, p.y - p.nx * 2, p.x + p.nx * p.radius * 0.6, p.y + p.ny * p.radius * 0.6);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    function creature(target, ms) {
+        const caught = { x: target.x, y: target.y + target.speed * (castAt + reachMs) / 1000 };
+        const pull = clamp((ms - castAt - reachMs) / pullMs);
+        const progress = pull * pull;
+        return {
+            x: ms < castAt + reachMs ? target.x : lerp(caught.x, mouth.x, progress),
+            y: ms < castAt + reachMs ? target.y + target.speed * ms / 1000 : lerp(caught.y, mouth.y - 5, progress),
+            pull,
+        };
+    }
+
+    function tentacle(target, prey, ms) {
+        const reach = clamp((ms - castAt) / reachMs);
+        const root = { x: mouth.x + target.side * 16, y: mouth.y + 30 };
+        const coil = clamp((reach - 0.7) / 0.3);
+        const angle0 = Math.PI * (target.side < 0 ? 0.15 : 0.85);
+        const sweep = -target.side * Math.PI * 1.7 * coil;
+        const radius = Math.max(target.width, target.height) * (dragonStudy ? 0.11 : elfStudy ? 0.11 : humanStudy ? 0.13 : wraithStudy ? 0.095 : dwarfStudy ? 0.20 : goblinStudy ? 0.14 : 0.42);
+        const radiusY = radius * 0.45;
+        const grip = { x: prey.x, y: prey.y };
+        const entry = { x: grip.x + Math.cos(angle0) * radius, y: grip.y + Math.sin(angle0) * radiusY };
+        const end = { x: lerp(root.x, entry.x, reach), y: lerp(root.y, entry.y, reach) };
+        const distance = Math.hypot(end.x - root.x, end.y - root.y);
+        const bend = Math.min(145, distance * 0.5) * (1 - 0.3 * prey.pull);
+        const p1 = { x: root.x + target.side * bend, y: root.y - Math.min(95, distance * 0.4) };
+        const p2 = { x: end.x - target.side * bend, y: end.y + Math.min(70, distance * 0.3) };
+        const points = [];
+        const base = Math.min(14, 5 + distance * 0.06);
+        for (let i = 0; i <= 60; i++) {
+            const t = i / 60;
+            const p = cubic(root, p1, p2, end, t);
+            points.push({ ...p, radius: lerp(base, 5.5, t) });
+        }
+        if (coil > 0) {
+            const centre = { x: end.x - Math.cos(angle0) * radius, y: end.y - Math.sin(angle0) * radiusY };
+            for (let i = 1; i <= 32; i++) {
+                const t = i / 32;
+                const angle = angle0 + sweep * t;
+                const r = radius * (1 - 0.13 * t);
+                points.push({ x: centre.x + Math.cos(angle) * r, y: centre.y + Math.sin(angle) * r * 0.45, radius: lerp(5.5, 0.7, t), front: Math.sin(angle) > 0 });
+            }
+        }
+        return points;
+    }
+
+    function drawDragonSprite(name, width, height) {
+        const anchors = {
+            glide: [297, 332], wingUp: [297, 332], wingDown: [297, 332],
+            escapePose: [338, 320], grabbedA: [306, 318], grabbedB: [304, 324],
+        };
+        const anchor = anchors[name];
+        ctx.drawImage(images[name], -anchor[0] * width / 512, -anchor[1] * height / 512, width * 576 / 512, height * 576 / 512);
+    }
+
+    function drawDragonEscape(ms) {
+        ctx.clearRect(0, 0, 800, 600);
+        ctx.drawImage(images.background, 0, 0, 800, 600);
+        const shade = ctx.createLinearGradient(0, 100, 0, 600);
+        shade.addColorStop(0, 'rgba(9,5,8,0.15)');
+        shade.addColorStop(1, 'rgba(9,5,8,0.32)');
+        ctx.fillStyle = shade;
+        ctx.fillRect(0, 0, 800, 600);
+        ctx.drawImage(images.closed, chest.x, chest.y, size, size);
+        const flightAt = 850;
+        const flightMs = 1500;
+        const drop = 66;
+        const speed = drop * 2;
+        const angle = -Math.PI / 6;
+        const flight = clamp(ms - flightAt, 0, flightMs) / 1000;
+        const falling = ms < flightAt ? ms / 1000 : flightAt / 1000 + Math.max(0, ms - flightAt - flightMs) / 1000;
+        const flying = ms >= flightAt && ms < flightAt + flightMs;
+        const smoothState = smoothDragon ? dragonMotion.flightState(ms) : null;
+        const x = smoothState?.x ?? 400 + Math.cos(angle) * speed * flight;
+        const y = smoothState?.y ?? 175 + drop * falling + Math.sin(angle) * speed * flight;
+        const cycle = flying ? ['wingUp', 'escapePose', 'wingDown', 'escapePose'] : ['glide', 'wingUp', 'glide', 'wingDown'];
+        const pose = cycle[Math.floor(ms / (flying ? 75 : 140)) % cycle.length];
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(smoothState?.rotation ?? (flying ? -0.08 : 0));
+        if (smoothDragon) dragonMotion.draw(smoothState, actorSize, actorSize);
+        else drawDragonSprite(pose, actorSize, actorSize);
+        ctx.restore();
+        ctx.fillStyle = '#e6d9be';
+        ctx.font = '22px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('Flight & escape', 32, 43);
+        window.lastProofState = smoothState ?? { ms, stage: flying ? 'escape' : 'flight', x, y, speed, flightMs };
+    }
+
+    function drawCreature(target, prey, ms, fallPoseTime) {
+        const scale = ms > castAt + reachMs ? 1 - 0.28 * Math.pow(prey.pull, 5) : 1;
+        ctx.save();
+        ctx.translate(prey.x, prey.y);
+        ctx.rotate(target.side * prey.pull * (wraithStudy ? 0.04 : (dwarfStudy || elfStudy) ? 0.08 : 0.14));
+        ctx.imageSmoothingEnabled = true;
+        if (dragonStudy) {
+            const grabbed = ms >= castAt + reachMs;
+            const cycle = grabbed ? ['grabbedA', 'grabbedB'] : ['glide', 'wingUp', 'glide', 'wingDown'];
+            const pose = cycle[Math.floor(ms / (grabbed ? 85 : 140)) % cycle.length];
+            if (smoothDragon) dragonMotion.draw(dragonMotion.caughtState(ms, castAt + reachMs), target.width * scale, target.height * scale);
+            else drawDragonSprite(pose, target.width * scale, target.height * scale);
+            ctx.restore();
+            return;
+        }
+        if (creatureStudy) {
+            const grabbed = ms >= castAt + reachMs;
+            const poseTime = fallPoseTime ?? (ms + (target.side > 0 ? 120 : 0)) / (elfStudy ? 220 : humanStudy ? 180 : wraithStudy ? (grabbed ? 360 : 320) : dwarfStudy ? 220 : 150);
+            const phase = Math.floor(poseTime);
+            const names = grabbed ? ['grabbedA', 'grabbedB'] : wraithStudy ? ['fallingA', 'fallingB', 'fallingC', 'fallingB'] : ['fallingA', 'fallingC', 'fallingB', 'fallingC'];
+            const name = names[phase % names.length];
+            const humanAnchors = target.variant === 'male'
+                ? { fallingA: [269, 253], fallingB: [256, 264], fallingC: [282, 258], grabbedA: [257, 252], grabbedB: [240, 252] }
+                : { fallingA: [250, 259], fallingB: [238, 264], fallingC: [272, 258], grabbedA: [239, 256], grabbedB: [230, 254] };
+            const elfAnchors = target.variant === 'male'
+                ? { fallingA: [278, 246], fallingB: [272, 239], fallingC: [306, 233], grabbedA: [304, 210], grabbedB: [263, 228] }
+                : { fallingA: [280, 237], fallingB: [272, 240], fallingC: [306, 228], grabbedA: [302, 209], grabbedB: [262, 227] };
+            const anchors = elfStudy ? elfAnchors : humanStudy ? humanAnchors : wraithStudy
+                ? { fallingA: [296, 280], fallingB: [296, 280], fallingC: [296, 280], grabbedA: [296, 280], grabbedB: [296, 280] }
+                : dwarfStudy
+                    ? { fallingA: [288, 310], fallingB: [274, 323], fallingC: [282, 341], grabbedA: [298, 310], grabbedB: [272, 309] }
+                    : { fallingA: [288, 310], fallingB: [290, 322], fallingC: [288, 318], grabbedA: [278, 304], grabbedB: [258, 306] };
+            const anchor = anchors[name];
+            const width = target.width * scale;
+            const height = target.height * scale;
+            if (wraithStudy) {
+                const next = names[(phase + 1) % names.length];
+                const mix = 0.5 - 0.5 * Math.cos((poseTime - phase) * Math.PI);
+                spectralContext.clearRect(0, 0, 640, 640);
+                spectralContext.globalCompositeOperation = 'source-over';
+                spectralContext.globalAlpha = 1 - mix;
+                spectralContext.drawImage(images[name], 320 - anchor[0], 320 - anchor[1]);
+                // Add premultiplied colours to preserve the solid shared core.
+                spectralContext.globalCompositeOperation = 'lighter';
+                spectralContext.globalAlpha = mix;
+                spectralContext.drawImage(images[next], 320 - anchors[next][0], 320 - anchors[next][1]);
+                spectralContext.globalAlpha = 1;
+                spectralContext.globalCompositeOperation = 'source-over';
+                ctx.drawImage(spectralCanvas, -320 * width / 512, -320 * height / 512, width * 640 / 512, height * 640 / 512);
+            } else {
+                const key = pairedStudy ? target.variant + name[0].toUpperCase() + name.slice(1) : name;
+                ctx.drawImage(images[key], -anchor[0] * width / 512, -anchor[1] * height / 512, width * 576 / 512, height * 576 / 512);
+            }
+        } else {
+            ctx.drawImage(images[target.kind], -target.width * scale / 2, -target.height * scale / 2, target.width * scale, target.height * scale);
+        }
+        ctx.restore();
+    }
+
+    function draw(ms) {
+        if (dragonStudy) {
+            ms = ((ms % (loopMs * 2)) + loopMs * 2) % (loopMs * 2);
+            if (ms < loopMs) {
+                drawDragonEscape(ms);
+                return;
+            }
+            ms -= loopMs;
+        }
+        ms = ((ms % loopMs) + loopMs) % loopMs;
+        ctx.clearRect(0, 0, 800, 600);
+        ctx.drawImage(images.background, 0, 0, 800, 600);
+        const shade = ctx.createLinearGradient(0, 100, 0, 600);
+        shade.addColorStop(0, 'rgba(9,5,8,0.15)');
+        shade.addColorStop(1, 'rgba(9,5,8,0.32)');
+        ctx.fillStyle = shade;
+        ctx.fillRect(0, 0, 800, 600);
+        const since = ms - castAt;
+        const active = since >= 0 && since < reachMs + pullMs;
+        let pose = images.closed;
+        if (active) pose = since < 35 ? images.ajar : since < 75 ? images.opening : images.open;
+        else if (since >= reachMs + pullMs && since < reachMs + pullMs + 45) pose = images.opening;
+        else if (since >= reachMs + pullMs + 45 && since < reachMs + pullMs + 90) pose = images.ajar;
+        ctx.drawImage(pose, chest.x, chest.y, size, size);
+
+        if (since < reachMs + pullMs) {
+            const states = targets.map(target => ({ target, prey: creature(target, ms) }));
+            for (const state of states) {
+                if (active) {
+                    state.points = tentacle(state.target, state.prey, ms);
+                    drawFlesh(state.points);
+                }
+            }
+            for (const { target, prey } of states) drawCreature(target, prey, ms);
+            for (const state of states) {
+                if (active && since >= reachMs * 0.9) {
+                    const front = state.points.slice(61).filter(p => p.front);
+                    drawFlesh(front);
+                }
+            }
+            if (active && pose === images.open) {
+                // The lower teeth and chest cover the roots and the swallowed prey.
+                const frontY = 271;
+                const frontHeight = 448 - frontY;
+                ctx.drawImage(pose, 0, frontY, 448, frontHeight, chest.x, chest.y + frontY * size / 448, size, frontHeight * size / 448);
+            }
+        }
+
+        // Proposed HUD icon, shown at a useful review scale.
+        ctx.drawImage(images.slot, 38, 491, 82, 82);
+        ctx.drawImage(images.icon, 47, 497, 64, 64);
+        ctx.fillStyle = '#231a16';
+        ctx.strokeStyle = '#a88342';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(62, 559, 34, 27, 7);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f3e6c8';
+        ctx.font = 'bold 17px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Z', 79, 579);
+        if (dragonStudy) {
+            ctx.fillStyle = '#e6d9be';
+            ctx.font = '22px sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('Tentacle catch', 32, 43);
+        }
+        window.lastProofState = { ms, since, active, prey: targets.map(t => creature(t, ms)) };
+    }
+
+    const rigReady = smoothDragon ? new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = '../dragon/rig-motion-v2.js';
+        script.onload = resolve;
+        script.onerror = () => reject(new Error('Could not load the dragon motion rig'));
+        document.head.append(script);
+    }) : Promise.resolve();
+    Promise.all([rigReady, ...Object.entries(paths).map(([key, path]) => new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => { images[key] = image; resolve(); };
+        image.onerror = () => reject(new Error('Could not load ' + path));
+        image.src = path;
+    }))]).then(() => {
+        if (smoothDragon) dragonMotion = window.createDragonMotion(ctx, images);
+        window.drawTentacleProof = draw;
+        window.previewReady = true;
+        const start = performance.now();
+        function tick(now) {
+            if (!window.captureMode) draw(now - start);
+            requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+    }).catch(error => { document.body.textContent = error.message; throw error; });
+</script>
+</html>

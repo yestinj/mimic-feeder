@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diamond — pale facets and turning light</title>
+<style>
+    html, body { margin: 0; background: #171617; color: #f2e7d0; font: 15px/1.5 sans-serif; }
+    main { max-width: 1280px; margin: 20px auto; padding: 0 16px; }
+    h1 { font-size: 21px; margin: 0 0 6px; }
+    p { color: #c7cbd1; margin: 8px 0 12px; }
+    nav { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+    button { padding: 8px 14px; background: #352c29; color: #f0e7d3; border: 1px solid #927a5c; border-radius: 6px; cursor: pointer; font: inherit; }
+    button[aria-pressed="true"] { background: #594536; border-color: #d8ba84; }
+    canvas { display: block; width: 100%; height: auto; }
+</style>
+<main>
+    <h1>Diamond — pale facets and turning light</h1>
+    <p>Icy white and pale blue facets, a broad top and a pointed base. A slow turn with light travelling across individual planes.</p>
+    <canvas id="concept" width="1280" height="400" aria-label="Diamond close-up, turning phases and proposed pickup-size checks."></canvas>
+    <nav aria-label="Preview controls">
+        <button id="game-view" aria-pressed="true">Game scale</button>
+        <button id="detail-view" aria-pressed="false">2× detail</button>
+        <button id="pause">Pause</button>
+        <label><input id="guides" type="checkbox"> Show size guides</label>
+    </nav>
+    <canvas id="motion" width="1280" height="720" aria-label="Pale diamond turning with changing facet light as it falls towards the mimic."></canvas>
+    <p>Proposed display envelope: 84 × 84 game pixels. Floor 1 Zone 1 fall speed, illustrative mimic XP Level 1. The existing contact rectangle remains a separate guide; final registration/body sizing is an integration decision.</p>
+    <p>The 2× detail view enlarges the entire scene uniformly. Standalone art proof; the game is unchanged.</p>
+</main>
+<script src="./layout-v1.js"></script>
+<script src="./diamond-motion-v1.js"></script>
+<script>
+    const images = {}, paths = {
+        background: '../../legacy-art/backgrounds/upper-dungeon.webp',
+        closed: '../frames/frame0000.png',
+        diamond: './diamond-v1.png',
+    };
+    const canvas = document.querySelector('#motion'), ctx = canvas.getContext('2d');
+    const board = document.querySelector('#concept').getContext('2d');
+    const world = document.createElement('canvas'); world.width = 1920; world.height = 1080;
+    const wc = world.getContext('2d'), guides = document.querySelector('#guides');
+    const S = 1080 / 768, pickupSize = 84;
+    const mimicWidth = 282 * 0.4 * S * 1.05 ** 0, mimicHeight = 212 * 0.4 * S * 1.05 ** 0;
+    const mimicArtScale = Math.min(mimicWidth / 370, mimicHeight / 300), groundY = 1054;
+    const fallSpeed = 120 * S;
+    const collectAt = (groundY - mimicHeight - 43.66179435483871 / 2 - 220) / fallSpeed * 1000;
+    let art, mode = 'game', lastMs = 0, paused = false, previous = null, elapsed = 0;
+    function stateAt(ms) {
+        ms = ((ms % 5000) + 5000) % 5000;
+        return { ms, x: 960, y: 220 + fallSpeed * ms / 1000, ...art.stateAt(ms), visible: ms < collectAt, collectAt, fallSpeed, pickupSize, contactSize: [49.21875,43.66179435483871], mimicWidth, mimicHeight };
+    }
+    function concept(ms) {
+        board.fillStyle = '#211e1b'; board.fillRect(0, 0, 1280, 400);
+        board.fillStyle = '#f1e5d0'; board.font = '22px sans-serif';
+        board.fillText('Diamond — close-up', 30, 36);
+        board.fillText('Turning fall — two phases', 430, 36);
+        board.fillText('Proposed pickup size', 900, 36);
+        art.draw(board, 210, 205, ms, 290);
+        art.draw(board, 525, 205, ms + 1000, 165);
+        art.draw(board, 740, 205, ms + 3000, 165);
+        board.fillStyle = '#383330'; board.fillRect(895, 110, 150, 190);
+        board.fillStyle = '#939095'; board.fillRect(1065, 110, 150, 190);
+        art.draw(board, 970, 205, ms, pickupSize); art.draw(board, 1140, 205, ms, pickupSize);
+        board.fillStyle = '#c1cbd0'; board.font = '17px sans-serif';
+        board.fillText('Pale facets · travelling light', 430, 350);
+        board.fillText('84 game pixels · light and dark', 895, 350);
+    }
+    function draw(ms) {
+        lastMs = ms; const state = stateAt(ms);
+        const factor = Math.max(1920 / images.background.width, 1080 / images.background.height);
+        wc.clearRect(0, 0, 1920, 1080);
+        wc.drawImage(images.background, (1920 - images.background.width * factor) / 2, 1080 - images.background.height * factor, images.background.width * factor, images.background.height * factor);
+        wc.drawImage(images.closed, 960 - 224 * mimicArtScale, groundY - 420 * mimicArtScale, 448 * mimicArtScale, 448 * mimicArtScale);
+        if (state.visible) art.draw(wc, state.x, state.y, state.ms, pickupSize);
+        if (guides.checked) {
+            wc.save(); wc.strokeStyle = '#f2d598'; wc.lineWidth = 2; wc.setLineDash([7, 5]);
+            wc.strokeRect(960 - mimicWidth / 2, groundY - mimicHeight, mimicWidth, mimicHeight);
+            if (state.visible) {
+                wc.strokeRect(state.x - 49.21875 / 2, state.y - 43.66179435483871 / 2, 49.21875, 43.66179435483871);
+                wc.strokeStyle = '#a9dce9'; wc.strokeRect(state.x - pickupSize / 2, state.y - pickupSize / 2, pickupSize, pickupSize);
+            }
+            wc.restore();
+        }
+        if (mode === 'detail') ctx.drawImage(world, 480, 540, 960, 540, 0, 0, 1280, 720);
+        else ctx.drawImage(world, 0, 0, 1280, 720);
+        ctx.fillStyle = '#f2e7d0'; ctx.font = '21px sans-serif';
+        ctx.fillText((mode === 'detail' ? '2× detail' : 'Game scale') + ' · Diamond treasure', 24, 34);
+        concept(ms); window.lastProofState = { ...state, viewMode: mode };
+    }
+    function setView(value) {
+        mode = value;
+        document.querySelector('#game-view').setAttribute('aria-pressed', String(mode === 'game'));
+        document.querySelector('#detail-view').setAttribute('aria-pressed', String(mode === 'detail'));
+        draw(lastMs);
+    }
+    document.querySelector('#game-view').onclick = () => setView('game');
+    document.querySelector('#detail-view').onclick = () => setView('detail');
+    document.querySelector('#pause').onclick = event => { paused = !paused; event.target.textContent = paused ? 'Play' : 'Pause'; };
+    guides.onchange = () => draw(lastMs);
+    Promise.all(Object.entries(paths).map(([key, path]) => new Promise((resolve, reject) => {
+        const image = new Image(); image.onload = () => { images[key] = image; resolve(); }; image.onerror = () => reject(new Error('Could not load ' + path)); image.src = path;
+    }))).then(() => {
+        art = window.createDiamondArt(images.diamond, window.diamondLayout);
+        window.drawDiamondProof = draw; window.diamondSnapshot = stateAt; window.diamondArt = art;
+        window.previewReady = true;
+        function tick(now) {
+            const delta = previous === null ? 0 : now - previous; previous = now;
+            if (!paused && !window.captureMode) { elapsed += delta; draw(elapsed); }
+            requestAnimationFrame(tick);
+        }
+        draw(0); requestAnimationFrame(tick);
+    }).catch(error => { document.body.textContent = error.message; throw error; });
+</script>
+</html>

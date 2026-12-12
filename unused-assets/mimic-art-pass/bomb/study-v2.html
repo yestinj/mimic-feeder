@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Round iron bomb — revised contact burst</title>
+<style>
+    html, body { margin:0; background:#171617; color:#f2e7d0; font:15px/1.5 sans-serif; }
+    main { max-width:1280px; margin:20px auto; padding:0 16px; }
+    h1 { font-size:21px; margin:0 0 6px; }
+    p { color:#c7cbd1; margin:8px 0 12px; }
+    nav { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:12px 0; }
+    button { padding:8px 14px; background:#352c29; color:#f0e7d3; border:1px solid #927a5c; border-radius:6px; cursor:pointer; font:inherit; }
+    button[aria-pressed="true"] { background:#594536; border-color:#d8ba84; }
+    canvas { display:block; width:100%; height:auto; }
+</style>
+<main>
+    <h1>Round iron bomb — revised contact burst</h1>
+    <p>A heavy rounded iron casing, crooked fuse and simple silhouette. The fuse stays intact; the explosion begins on contact.</p>
+    <canvas id="concept" width="1280" height="400" aria-label="Bomb close-up, contact-burst sequence and native-size samples."></canvas>
+    <nav aria-label="Preview controls">
+        <button id="game-view" aria-pressed="true">Game scale</button>
+        <button id="detail-view" aria-pressed="false">2× detail</button>
+        <button id="floor-hit" aria-pressed="true">Floor impact</button>
+        <button id="mimic-hit" aria-pressed="false">Mimic contact</button>
+        <button id="pause">Pause</button>
+        <label><input id="guides" type="checkbox"> Show size guides</label>
+    </nav>
+    <canvas id="motion" width="1280" height="720" aria-label="A bomb falling, then bursting on the floor or against the mimic."></canvas>
+    <p>Proposed bomb art: 128 × 128 game pixels. Burst reference width: 155 pixels, with a stronger initial pop, short warm afterglow, denser smoke and four decorative fragments.</p>
+    <p>Floor 1 Zone 3 speed · illustrative mimic XP Level 1. The gold guide is current contact size; pale blue is the proposed art envelope. The 2× view magnifies the whole scene uniformly.</p>
+    <p>Standalone art proof. Floor explosions are harmless in the game; bomb contact costs a life. No new blast radius, countdown or gameplay changes are proposed.</p>
+</main>
+<script src="./layout-v2.js"></script>
+<script src="./bomb-motion-v2.js"></script>
+<script>
+    const images={},paths={background:'../../legacy-art/backgrounds/upper-dungeon.webp',closed:'../frames/frame0000.png',bomb:'./bomb-v2.png',flash:'./components-v1/flash.png',fire:'./components-v1/fire.png',smoke:'./components-v1/smoke.png',shard:'./components-v1/shard.png'};
+    const canvas=document.querySelector('#motion'),ctx=canvas.getContext('2d'),board=document.querySelector('#concept').getContext('2d');
+    const world=document.createElement('canvas');world.width=1920;world.height=1080;
+    const wc=world.getContext('2d'),guides=document.querySelector('#guides');
+    const S=1080/768,pickupSize=128,contactWidth=77.625,contactHeight=86.0625;
+    const mimicWidth=282*0.4*S,mimicHeight=212*0.4*S,groundY=1054;
+    const mimicArtScale=Math.min(mimicWidth/370,mimicHeight/300),fallSpeed=120*1.1*S;
+    let art,mode='game',impactMode='floor',lastMs=0,paused=false,previous=null,elapsed=0;
+    function stateAt(ms,hitMode=impactMode){
+        ms=((ms%6000)+6000)%6000;
+        const contactY=groundY-(hitMode==='mimic'?mimicHeight:0)-contactHeight/2;
+        const hitAt=(contactY-240)/fallSpeed*1000;
+        return {ms,x:hitMode==='mimic'?960:710,y:Math.min(contactY,240+fallSpeed*ms/1000),...art.stateAt(ms),hitAt,contactY,impactAge:ms-hitAt,visible:ms<hitAt,impactMode:hitMode,fallSpeed,pickupSize,contactSize:[contactWidth,contactHeight],mimicWidth,mimicHeight};
+    }
+    function concept(ms){
+        board.fillStyle='#211e1b';board.fillRect(0,0,1280,400);
+        board.fillStyle='#f1e5d0';board.font='22px sans-serif';
+        board.fillText('Round iron bomb — close-up',30,36);board.fillText('Contact burst — enlarged',430,36);board.fillText('Proposed hazard size',900,36);
+        art.draw(board,210,205,ms,220);
+        board.save();board.beginPath();board.rect(430,65,430,325);board.clip();
+        board.strokeStyle='#786c61';board.lineWidth=2;board.beginPath();board.moveTo(455,290.5);board.lineTo(835,290.5);board.stroke();
+        const age=((ms%3000)+3000)%3000-1800;
+        if(age<0&&age>=-600)art.draw(board,640,230+age*0.4,ms,180);
+        art.drawExplosion(board,640,230,age,180/128);
+        board.restore();
+        board.fillStyle='#383330';board.fillRect(895,110,150,190);board.fillStyle='#939095';board.fillRect(1065,110,150,190);
+        art.draw(board,970,205,ms,pickupSize);art.draw(board,1140,205,ms,pickupSize);
+        board.fillStyle='#c1cbd0';board.font='17px sans-serif';board.fillText('Intact fuse · contact-triggered burst',430,365);board.fillText('128 game pixels · light and dark',895,350);
+    }
+    function draw(ms){
+        lastMs=ms;const state=stateAt(ms),factor=Math.max(1920/images.background.width,1080/images.background.height);
+        wc.clearRect(0,0,1920,1080);wc.drawImage(images.background,(1920-images.background.width*factor)/2,1080-images.background.height*factor,images.background.width*factor,images.background.height*factor);
+        wc.save();if(state.impactMode==='mimic'&&state.impactAge>=0&&state.impactAge<500)wc.globalAlpha=Math.floor(state.impactAge/75)%2?0.55:1;
+        wc.drawImage(images.closed,960-224*mimicArtScale,groundY-420*mimicArtScale,448*mimicArtScale,448*mimicArtScale);wc.restore();
+        if(state.visible)art.draw(wc,state.x,state.y,state.ms,pickupSize);
+        art.drawExplosion(wc,state.x,state.contactY,state.impactAge);
+        if(guides.checked){
+            wc.save();wc.strokeStyle='#f2d598';wc.lineWidth=2;wc.setLineDash([7,5]);wc.strokeRect(960-mimicWidth/2,groundY-mimicHeight,mimicWidth,mimicHeight);
+            if(state.visible){wc.strokeRect(state.x-contactWidth/2,state.y-contactHeight/2,contactWidth,contactHeight);wc.strokeStyle='#a9dce9';wc.strokeRect(state.x-pickupSize/2,state.y-pickupSize/2,pickupSize,pickupSize);}wc.restore();
+        }
+        if(mode==='detail')ctx.drawImage(world,480,540,960,540,0,0,1280,720);else ctx.drawImage(world,0,0,1280,720);
+        ctx.fillStyle='#f2e7d0';ctx.font='21px sans-serif';ctx.fillText((mode==='detail'?'2× detail':'Game scale')+' · '+(impactMode==='floor'?'Floor impact':'Mimic contact'),24,34);
+        concept(ms);window.lastProofState={...state,viewMode:mode};
+    }
+    function setView(value){mode=value;document.querySelector('#game-view').setAttribute('aria-pressed',String(mode==='game'));document.querySelector('#detail-view').setAttribute('aria-pressed',String(mode==='detail'));draw(lastMs);}
+    function setImpact(value){impactMode=value;document.querySelector('#floor-hit').setAttribute('aria-pressed',String(value==='floor'));document.querySelector('#mimic-hit').setAttribute('aria-pressed',String(value==='mimic'));draw(lastMs);}
+    document.querySelector('#game-view').onclick=()=>setView('game');document.querySelector('#detail-view').onclick=()=>setView('detail');
+    document.querySelector('#floor-hit').onclick=()=>setImpact('floor');document.querySelector('#mimic-hit').onclick=()=>setImpact('mimic');
+    document.querySelector('#pause').onclick=event=>{paused=!paused;event.target.textContent=paused?'Play':'Pause';};guides.onchange=()=>draw(lastMs);
+    Promise.all(Object.entries(paths).map(([key,path])=>new Promise((resolve,reject)=>{
+        const image=new Image();image.onload=()=>{images[key]=image;resolve();};image.onerror=()=>reject(new Error('Could not load '+path));image.src=path;
+    }))).then(()=>{
+        art=window.createBombArt(images,window.bombLayout);window.drawBombProof=draw;window.bombSnapshot=stateAt;window.bombArt=art;window.setBombImpact=setImpact;window.previewReady=true;
+        function tick(now){const delta=previous===null?0:now-previous;previous=now;if(!paused&&!window.captureMode){elapsed+=delta;draw(elapsed);}requestAnimationFrame(tick);}
+        draw(0);requestAnimationFrame(tick);
+    }).catch(error=>{document.body.textContent=error.message;throw error;});
+</script>
+</html>

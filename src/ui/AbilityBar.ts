@@ -1,5 +1,4 @@
 import * as Phaser from 'phaser';
-import { firstFrame } from '../assets';
 import { ABILITIES, COOLDOWNS, type Ability } from '../rules/abilities';
 import type { Rect } from '../rules/contact';
 import type { AbilityState } from '../scenes/GameScene';
@@ -25,9 +24,7 @@ const KIT_ICONS: Readonly<Record<Exclude<Ability, 'shadowBolt'>, string>> = {
  */
 export function addAbilityIcon(scene: Phaser.Scene, x: number, y: number, ability: Ability, size: number): Phaser.GameObjects.Image {
     if (ability === 'shadowBolt') {
-        const bolt = scene.add.image(x, y, firstFrame('shadowBolt')).setAngle(-90);
-        // The frame is wider than tall; turned upright, its width becomes the height.
-        return bolt.setScale(size / bolt.width);
+        return scene.add.image(x, y, 'art-icon-bolt').setDisplaySize(size, size);
     }
     return scene.add.image(x, y, KIT_ICONS[ability]).setDisplaySize(size, size);
 }
