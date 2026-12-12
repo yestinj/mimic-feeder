@@ -1,5 +1,6 @@
+import { artTexture } from '../art';
 import * as Phaser from 'phaser';
-import { animationFrame, firstFrame, objectTexture, TEXTURES } from '../assets';
+import { firstFrame, objectTexture, TEXTURES } from '../assets';
 import type { Achievement, Stat, Tier } from '../rules/achievements';
 import { COLOURS, TEXT_COLOURS } from '../theme';
 import { UI } from './kit';
@@ -15,6 +16,7 @@ const MEDALS: Record<Tier, string> = { bronze: UI.medalBronze, silver: UI.medalS
 
 interface Icon {
     readonly key: string;
+    readonly frame?: string;
     /** For sprites with a lot of empty space round them: drawn larger to fill the medal like the rest. */
     readonly zoom?: number;
     /**
@@ -45,7 +47,7 @@ const ICONS: Record<Stat, Icon> = {
     magnets: { key: UI.iconMagnetism },
     catsRescued: CAT,
     detonations: BOMB,
-    destroyed: { key: animationFrame('bombExplosion', 2) },
+    destroyed: { key: artTexture('bombExplosion'), frame: '2' },
     bosses: BOSS,
     bolts: { key: firstFrame('shadowBolt'), nudge: { x: -0.07, y: 0 } },
     tentacles: { key: UI.iconTentacles },
@@ -82,12 +84,18 @@ export function addMedal(scene: Phaser.Scene, x: number, y: number, achievement:
     if (state === 'hidden') {
         parts.push(addText(scene, 0, 0, '?', Math.round(size * 0.42), { role: 'display', bold: true, colour: TEXT_COLOURS.dim }).setOrigin(0.5));
     } else {
-        const { key, zoom = 1, nudge } = ICONS[achievement.stat];
-        const icon = scene.add.image(0, 0, key);
+        const { key, frame, zoom = 1, nudge } = ICONS[achievement.stat];
+        const icon = scene.add.image(0, 0, key, frame);
+        const art = key.startsWith('art-');
         const box = size * ICON_SIZE * zoom;
         icon.setScale(Math.min(box / icon.width, box / icon.height));
         if (nudge) {
             icon.setPosition(icon.displayWidth * nudge.x, icon.displayHeight * nudge.y);
+        }
+        if (art) {
+            const f = icon.frame;
+            icon.setOrigin((f.x + f.width / 2) / f.realWidth, (f.y + f.height / 2) / f.realHeight);
+            icon.setScale(size * ICON_SIZE / Math.max(f.width, f.height)).setPosition(0, 0);
         }
         if (state === 'locked') {
             icon.setTint(SILHOUETTE).setTintMode(Phaser.TintModes.FILL);

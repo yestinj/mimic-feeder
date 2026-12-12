@@ -172,6 +172,10 @@ async function checkGame(browser) {
         const start = await snapshot();
         assert(start.game.lives === 3 && start.game.score === 0 && start.game.floor === 1 && start.game.zone === 1,
             'Play starts a run on Floor 1 Zone 1 with three lives');
+        assert(start.game.art?.mimicClip.startsWith('mimic-') && start.game.art.backgroundSize[0] === 1672 && start.game.art.backgroundSize[1] === 941,
+            'approved registered mimic art and widescreen background are active in the running game');
+        assert(Math.abs(start.game.art.mimicBody.width - 158.625) < 0.001 && Math.abs(start.game.art.mimicBody.height - 119.25) < 0.001,
+            'new mimic artwork preserves the original logical collision footprint');
         await waitForSnapshot((s) => s.audio === 'running', 5000);
         assert(true, 'audio is running after the first key press');
         assert(await cursor() === 'none', 'the cursor hides during play');
@@ -192,6 +196,7 @@ async function checkGame(browser) {
         assert(stillPaused.game.playTimeMs === paused.game.playTimeMs && stillPaused.game.objects === paused.game.objects,
             'pause freezes play time and spawning');
         assert(stillPaused.game.mimicX === paused.game.mimicX, 'gameplay keys do nothing while paused');
+        assert(stillPaused.game.art.mimicFrame === paused.game.art.mimicFrame, 'registered artwork animation holds its exact frame while the run is paused');
         assert((await cursor()).includes('url('), 'the cursor comes back on the pause menu');
         await page.screenshot({ path: path.join(OUT_DIR, 'pause.png') });
 
@@ -299,6 +304,32 @@ async function checkGame(browser) {
         const debug = (name, ...args) => page.evaluate(([fn, list]) => window.__mimicFeeder.debug[fn](...list), [name, args]);
         await debug('setSpawning', false);
         // The first unlock of each ability pauses the game on a card that only its own key (or Enter) closes.
+        await debug('spawn', 'human', 300);
+        await debug('spawn', 'human', 301);
+        await waitForSnapshot((s) => s.game.art.objects.filter(o => o.kind === 'human').length === 2);
+        const humans = (await snapshot()).game.art.objects.filter(o => o.kind === 'human');
+        assert(humans.some(o => o.clip === 'human-male-fall') && humans.some(o => o.clip === 'human-female-fall'),
+            'both approved human variants appear in the game');
+        assert(humans.every(o => Math.abs(o.width - 92.8125) < 0.001 && Math.abs(o.height - 97.03125) < 0.001),
+            'both variants preserve the same original contact geometry');
+        await debug('setSpawning', false);
+        await debug('spawn', 'elf', 300);
+        await debug('spawn', 'elf', 301);
+        const elves = (await waitForSnapshot(s => s.game.art.objects.filter(o => o.kind === 'elf').length === 2)).game.art.objects.filter(o => o.kind === 'elf');
+        assert(elves.some(o => o.clip === 'elf-male-fall') && elves.some(o => o.clip === 'elf-female-fall')
+            && elves.every(o => Math.abs(o.width - 67.5) < 0.001 && Math.abs(o.height - 111.796875) < 0.001),
+        'both revised elf variants retain their shared original collision footprint');
+        await debug('setSpawning', false);
+        await debug('spawn', 'staff', 1500);
+        await debug('spawn', 'diamond', 1700);
+        await waitForSnapshot(s => s.game.art.objects.length === 2 && s.game.playTimeMs > 0);
+        const pickups = (await snapshot()).game.art.objects;
+        assert(pickups.every(o => Math.abs(o.leadingOffset) < 0.01),
+            'larger painted pickups meet the same floor-contact edge as their retained bodies');
+        assert(pickups.some(o => o.kind === 'staff' && Math.abs(o.width - 67.5) < 0.001 && Math.abs(o.height - 67.5) < 0.001)
+            && pickups.some(o => o.kind === 'diamond' && Math.abs(o.width - 49.21875) < 0.001),
+            'visual pickup registration preserves the original contact sizes');
+        await debug('setSpawning', false);
         await debug('grant', 'shadowBolt');
         await waitForSnapshot((s) => s.card && s.card.ability === 'shadowBolt' && s.paused.includes('game'));
         assert(true, 'the first Shadow Bolt unlock pauses the game on a card');
@@ -361,16 +392,58 @@ async function checkGame(browser) {
         assert(true, 'the Staff, levelling up and the Magnet unlock Shadow Bolt, Tentacles and Magnetism');
         const awayX = before.game.mimicX > 960 ? 300 : 1620;
 
+        // Change motion preferences while an existing bolt is frozen under Settings.
+        // The preference must reach sprites that do not call setArt on each update.
+        await page.keyboard.press('Space');
+        await page.keyboard.press('KeyP');
+        const boltPaused = await waitForSnapshot(s => s.running.includes('pause') && s.game.art.bolts.length > 0);
+        for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('Enter');
+        await waitForSnapshot(s => s.running.includes('settings'));
+        for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('Enter');
+        const lessMotion = await waitForSnapshot(s => s.save.settings.reducedMotion);
+        assert(lessMotion.game.art.bolts.every(b => b.animationPaused),
+            'reduced motion immediately holds an already flying bolt under Settings');
+        await page.keyboard.press('Enter');
+        const fullMotion = await waitForSnapshot(s => !s.save.settings.reducedMotion);
+        assert(fullMotion.game.art.bolts.every(b => !b.animationPaused)
+            && fullMotion.game.playTimeMs === boltPaused.game.playTimeMs,
+        'restoring motion releases its animation hold without advancing the paused run');
+        await page.keyboard.press('Escape');
+        await waitForSnapshot(s => s.running.includes('pause'));
+        await page.keyboard.press('Escape');
+        await waitForSnapshot(s => s.running.includes('game'));
+        // Allow this bolt to leave and its cast cooldown to expire before the bomb check.
+        await waitForSnapshot(s => s.game.art.bolts.length === 0 && s.game.playTimeMs > boltPaused.game.playTimeMs + 1500);
+
         await debug('spawn', 'bomb');
         await page.keyboard.press('Space');
         await waitForSnapshot((s) => s.game.hazardsDetonated > before.game.hazardsDetonated);
         assert((await snapshot()).game.lives === before.game.lives, 'a Shadow Bolt sets off a bomb without costing a life');
 
         before = await snapshot();
+        await page.evaluate(() => {
+            window.__biteFrames = [];
+            window.__watchBite = true;
+            const watch = () => {
+                if (!window.__watchBite) return;
+                const game = window.__mimicFeeder.snapshot().game;
+                if (game.lid === 'closed' && game.art.mimicClip === 'mimic-bite') {
+                    window.__biteFrames.push([game.art.mimicPaintHeight, game.art.mimicClosedHeight]);
+                }
+                requestAnimationFrame(watch);
+            };
+            requestAnimationFrame(watch);
+        });
         await debug('spawn', 'goblin', awayX);
         await page.keyboard.press('KeyZ');
         await waitForSnapshot((s) => s.game.creaturesEaten > before.game.creaturesEaten);
         assert(true, 'Tentacles reel a creature into the mouth');
+        await page.waitForFunction(() => window.__biteFrames.length > 0);
+        const biteFrames = await page.evaluate(() => { window.__watchBite = false; return window.__biteFrames; });
+        assert(biteFrames.every(([height, closed]) => height <= closed + 2),
+            'the painted bite stays visibly shut during the logical closed-lid snap');
 
         before = await snapshot();
         await debug('spawn', 'crown', awayX);
@@ -537,6 +610,7 @@ async function checkGame(browser) {
         await page.keyboard.press('Escape');
         const judgedInPlay = await waitForSnapshot((s) => playing(s) && s.game.playTimeMs > judgedUnderMenu.game.playTimeMs);
         assert(judgedInPlay.notices.judgmentSeen === true, 'and it is back once play resumes');
+        await checkJudgmentContact(page, judgedInPlay.game.lives);
         await waitForSnapshot((s) => s.results !== null, 120000);
         assert((await snapshot()).results.cause === 'Judged by the dungeon', 'dying to the Judgment shows as the cause of death');
         // Any key skips the story of the run to the end (it takes a few seconds otherwise).
@@ -745,22 +819,46 @@ async function checkLoading(browser) {
 
     // A sprite that fails once and then arrives: the title, as usual.
     let requests = 0;
-    let { page, errors } = await openPage((p) => p.route('**/assets/goblin.png', (route) => (++requests === 1 ? route.abort() : route.continue())));
+    let staffRequests = 0;
+    let magnetRequests = 0;
+    let { page, errors } = await openPage(async p => {
+        await p.route('**/assets/art/goblin-fall-0.webp', route => (++requests === 1 ? route.abort() : route.continue()));
+        await p.route('**/assets/art/icon-magnetism.png', route => (++magnetRequests === 1 ? route.abort() : route.continue()));
+        await p.route('**/assets/art/icon-staff.png', route => {
+            staffRequests += 1;
+            return route.continue();
+        });
+    });
     try {
         await reached(page, 'title');
         assert(requests === 2 && errors.length === 0, `fetches a sprite again when it fails to load (${requests} requests)`);
+        const metadataRequests = await page.evaluate(() => performance.getEntriesByType('resource')
+            .filter(entry => /\/assets\/art\/[^/]+\.json$/.test(new URL(entry.name).pathname)).length);
+        assert(metadataRequests === 0, 'starts with bundled atlas metadata and no separate atlas JSON requests');
+        await page.keyboard.press('Enter');
+        await reached(page, 'game');
+        const pickupIcons = await page.evaluate(() => window.__mimicFeeder.snapshot().game.art.pickupIcons);
+        assert(pickupIcons.staff && pickupIcons.magnetism, 'the UI can use both pickup icons after the Magnetism retry');
+        assert(staffRequests === 1 && magnetRequests === 2,
+            `the Staff icon loads once and Magnetism retries a failed load (${staffRequests} Staff, ${magnetRequests} Magnetism)`);
     } finally {
         await page.close().catch(() => {});
     }
 
     // A sprite that never arrives: a message, and Reload starts again once it's back.
-    ({ page, errors } = await openPage((p) => p.route('**/assets/chest_closed.png', (route) => route.abort())));
+    const missingImage = '**/assets/art/bossBody-0.webp';
+    requests = 0;
+    ({ page, errors } = await openPage((p) => p.route(missingImage, (route) => {
+        requests += 1;
+        return route.abort();
+    })));
     try {
         await reached(page, 'loadFailed');
-        assert(!(await readyScenes(page)).includes('title') && errors.length === 0, 'says it couldn’t load when a sprite never arrives, and throws no page error');
+        assert(requests === 2 && !(await readyScenes(page)).includes('title') && errors.length === 0,
+            'tries a missing sprite twice, then shows the load failure without a page error');
         await page.waitForTimeout(400);
         await page.screenshot({ path: path.join(OUT_DIR, 'load-failed.png') });
-        await page.unroute('**/assets/chest_closed.png');
+        await page.unroute(missingImage);
         await page.keyboard.press('Enter');
         // The page reloads, so the hook starts over: the title can only be this second load's.
         await page.waitForFunction(() => window.__mimicFeeder && window.__mimicFeeder.ready.includes('title') && !window.__mimicFeeder.ready.includes('loadFailed'), null, { timeout: 30000 });
@@ -913,6 +1011,477 @@ async function checkKeyboardNote(browser) {
     }
 }
 
+/** Compare every consecutive baked frame, including the join back to frame zero. */
+async function checkFallLoops(page) {
+    const kinds = ['goblin', 'dwarf', 'wraith', 'dragon'];
+    const atlases = Object.fromEntries(kinds.map(kind => [kind,
+        JSON.parse(fs.readFileSync(path.join(__dirname, '../src/art-atlases', kind + '-fall.json'), 'utf8'))]));
+    const loops = await page.evaluate(async (atlases) => {
+        const base = './assets/art/';
+        const manifest = await fetch(base + 'manifest.json').then(response => response.json());
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const results = [];
+        for (const [kind, { textures }] of Object.entries(atlases)) {
+            const clip = kind + '-fall';
+            const { width, height, pixels, count, fps } = manifest[clip];
+            const scale = 2 / 3 / pixels; // 1280px-wide game, at its native aspect ratio.
+            canvas.width = Math.ceil(width * 2 / 3);
+            canvas.height = Math.ceil(height * 2 / 3);
+            const frames = [];
+            for (const texture of textures) {
+                const image = new Image();
+                image.src = base + texture.image;
+                await image.decode();
+                for (const { filename, frame, spriteSourceSize: offset } of texture.frames) {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(image, frame.x, frame.y, frame.w, frame.h,
+                        offset.x * scale, offset.y * scale, frame.w * scale, frame.h * scale);
+                    frames[Number(filename)] = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                }
+            }
+            const changes = frames.map((frame, index) => {
+                const next = frames[(index + 1) % count];
+                let change = 0, visible = 0;
+                for (let i = 0; i < frame.length; i += 4) {
+                    const alpha = frame[i + 3] / 255, nextAlpha = next[i + 3] / 255;
+                    change += Math.abs(alpha - nextAlpha);
+                    for (let channel = 0; channel < 3; channel++) {
+                        change += Math.abs(frame[i + channel] * alpha - next[i + channel] * nextAlpha) / (255 * 3);
+                    }
+                    visible += alpha + nextAlpha;
+                }
+                return change / visible;
+            });
+            results.push({ kind, period: count / fps, maxChange: Math.max(...changes) });
+        }
+        return results;
+    }, atlases);
+    assert(loops.filter(loop => loop.kind !== 'dragon').every(loop => loop.maxChange > 0.01 && loop.maxChange < 0.12),
+        'goblin, dwarf and wraith fall frames move continuously, including at the loop join');
+    assert(loops.find(loop => loop.kind === 'dragon').period >= 1,
+        'the dragon takes at least a second for a wingbeat during descent');
+}
+
+/** A Judgment fireball that costs a heart visibly bursts on the painted chest. */
+async function checkJudgmentContact(page, startingLives) {
+    const hit = await page.waitForFunction((lives) => {
+        const { game } = window.__mimicFeeder.snapshot();
+        if (!game?.judgment) return false;
+        if (game.lives >= lives) {
+            window.__judgmentPaintBeforeHit = game.judgment.mimicPaint;
+            return false;
+        }
+        return { paint: window.__judgmentPaintBeforeHit, contacts: game.judgment.fireballContacts };
+    }, startingLives, { timeout: 120000 }).then(result => result.jsonValue());
+    const { x, y, width, height } = hit.paint;
+    const onBoundary = hit.contacts.some(burst => {
+        const withinX = burst.x >= x && burst.x <= x + width;
+        const withinY = burst.y >= y && burst.y <= y + height;
+        return (withinX && Math.min(Math.abs(burst.y - y), Math.abs(burst.y - y - height)) <= 2)
+            || (withinY && Math.min(Math.abs(burst.x - x), Math.abs(burst.x - x - width)) <= 2);
+    });
+    assert(onBoundary, `a Judgment fireball bursts on the mimic’s painted edge (${JSON.stringify(hit)})`);
+}
+
+/** Actual rendered edges and lid frames, rather than collision sizes alone. */
+async function checkArtFeedback(browser) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(() => {
+        const random = Math.random;
+        Math.random = () => window.__artDragonRandom ?? random();
+    });
+    const openTitle = async () => {
+        await page.goto(GAME_URL + '?test');
+        await page.waitForFunction(() => window.__mimicFeeder?.ready.includes('title'), null, { timeout: 60000 });
+    };
+    const startRun = async () => {
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => window.__mimicFeeder.snapshot().running.includes('game'));
+    };
+    try {
+        await openTitle();
+        await checkFallLoops(page);
+        await startRun();
+        await page.evaluate(() => {
+            const hook = window.__mimicFeeder;
+            hook.debug.setSpawning(false);
+            window.__artEdgeSamples = [];
+            window.__edgeCameraOffsets = [];
+            const originalRandom = Math.random;
+            let phase = 0, start;
+            const beginPhase = () => {
+                hook.debug.setSpawning(false);
+                start = hook.snapshot().game.playTimeMs;
+                // Phaser's shake reads Math.random directly. Fix each extreme
+                // so the check covers both maximum viewport shifts reliably.
+                Math.random = () => phase === 0 ? 0.999999 : 0.000001;
+                for (const kind of ['goblin', 'dwarf', 'wraith', 'human', 'elf', 'dragon', 'cat', 'crown', 'diamond', 'bomb', 'staff', 'magnet', 'potion', 'fireball']) {
+                    for (const side of ['left', 'right']) {
+                        hook.debug.spawnAtEdge(kind, side);
+                        if (kind === 'human' || kind === 'elf') hook.debug.spawnAtEdge(kind, side, 1);
+                    }
+                }
+                hook.debug.shake(10);
+            };
+            beginPhase();
+            const sample = () => {
+                const game = hook.snapshot().game;
+                window.__edgeCameraOffsets.push(game.art.cameraOffsetX);
+                window.__artEdgeSamples.push(...game.art.objects.map(o => ({
+                    ...o, screenLeft: o.paint.x + game.art.cameraOffsetX,
+                    screenRight: o.paint.x + o.paint.width + game.art.cameraOffsetX,
+                })));
+                if (game.shake === 0) hook.debug.shake(10);
+                if (game.playTimeMs >= start + 3300) {
+                    if (phase === 0) { phase++; beginPhase(); }
+                    else { Math.random = originalRandom; window.__artEdgesDone = true; return; }
+                }
+                requestAnimationFrame(sample);
+            };
+            requestAnimationFrame(sample);
+        });
+        await page.waitForFunction(() => window.__artEdgesDone, null, { timeout: 60000 });
+        const edges = await page.evaluate(() => window.__artEdgeSamples);
+        const overflow = edges.filter(o => o.screenLeft < -0.1 || o.screenRight > 1920.1);
+        const humans = edges.filter(o => o.kind === 'human'), elves = edges.filter(o => o.kind === 'elf');
+        const humanSizeRatio = Math.min(...humans.map(o => o.paint.height / o.height));
+        const elfSizeRatio = Math.min(...elves.map(o => o.paint.height / o.height));
+        const elfToHumanHeightRatio = Math.max(...elves.map(o => o.paint.height)) / Math.min(...humans.map(o => o.paint.height));
+        const bombs = edges.filter(o => o.kind === 'bomb');
+        const bombWidthRatio = Math.max(...bombs.map(o => o.paint.width / o.width));
+        const bombLeadingOffset = Math.max(...bombs.map(o => Math.abs(o.leadingOffset)));
+        const crowns = edges.filter(o => o.kind === 'crown'), diamonds = edges.filter(o => o.kind === 'diamond'), potions = edges.filter(o => o.kind === 'potion');
+        const crownWidthRatio = Math.max(...crowns.map(o => o.paint.width / o.width));
+        const diamondWidthRatio = Math.max(...diamonds.map(o => o.paint.width / o.width));
+        const potionHeightRatio = Math.max(...potions.map(o => o.paint.height / o.height));
+        const pickupBodies = { crown: [63.28125, 66.796875], diamond: [49.21875, 165 * 35 / 186 * 1080 / 768], potion: [45, 67.5] };
+        const pickupGeometryFailures = [...crowns, ...diamonds, ...potions].filter(o => {
+            const [width, height] = pickupBodies[o.kind];
+            return !(Math.abs(o.leadingOffset) < 1 && Math.abs(o.width - width) < 0.001 && Math.abs(o.height - height) < 0.001);
+        });
+        const cameraOffsets = await page.evaluate(() => window.__edgeCameraOffsets);
+        await page.screenshot({ path: path.join(OUT_DIR, 'art-edges.png') });
+
+        // The edge waves can land while the screenshot is being captured.
+        // Check the mouth in a fresh run with only the test's goblin.
+        await openTitle();
+        await startRun();
+        await page.evaluate(() => window.__mimicFeeder.debug.setSpawning(false));
+        await page.waitForFunction(() => window.__mimicFeeder.snapshot().game.art.mimicOnGround);
+        await page.evaluate(() => window.__mimicFeeder.debug.spawn('goblin'));
+        await page.waitForFunction(() => {
+            const { game } = window.__mimicFeeder.snapshot();
+            if (!game?.lives) throw new Error('The jump-bite run ended before the goblin was in range');
+            return game.food.some(f => f.y > 735);
+        }, null, { timeout: 60000 });
+        await page.evaluate(() => {
+            const hook = window.__mimicFeeder, start = hook.snapshot().game.playTimeMs;
+            window.__jumpBiteSamples = [];
+            const sample = () => {
+                const game = hook.snapshot().game;
+                window.__jumpBiteSamples.push({ ms: game.playTimeMs, eaten: game.creaturesEaten, lid: game.lid, ...game.art });
+                if (game.playTimeMs < start + 1300) requestAnimationFrame(sample);
+                else window.__jumpBiteDone = true;
+            };
+            requestAnimationFrame(sample);
+        });
+        await page.keyboard.press('ArrowUp');
+        await page.waitForFunction(() => window.__jumpBiteDone, null, { timeout: 60000 });
+        const bite = await page.evaluate(() => window.__jumpBiteSamples);
+        const visiblyOpen = s => s.mimicClip.includes('open') && s.mimicPaintHeight > s.mimicClosedHeight + 8;
+        const before = bite.some(s => s.eaten === 0 && s.mimicVelocityY < -20 && s.lid === 'open' && visiblyOpen(s));
+        const after = bite.some(s => s.eaten > 0 && s.mimicVelocityY < -20 && s.lid === 'open' && visiblyOpen(s));
+        const snapped = bite.some(s => s.eaten > 0 && s.lid === 'closed' && s.mimicClip === 'mimic-bite' && s.mimicPaintHeight <= s.mimicClosedHeight + 2);
+        await page.evaluate(() => window.__mimicFeeder.debug.grant('tentacles'));
+        await page.waitForFunction(() => window.__mimicFeeder.snapshot().card?.ready, null, { timeout: 30000 });
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => window.__mimicFeeder.snapshot().running.includes('game'));
+        await page.evaluate(() => {
+            const hook = window.__mimicFeeder, eaten = hook.snapshot().game.creaturesEaten;
+            hook.debug.spawn('goblin', 300);
+            window.__pullMouthSamples = [];
+            window.__pullMouthStart = hook.snapshot().game.playTimeMs;
+            const sample = () => {
+                const game = hook.snapshot().game;
+                if (game.art.objects.some(o => o.clip.endsWith('-grabbed'))) {
+                    window.__pullMouthSamples.push({ ms: game.playTimeMs, lid: game.lid, clip: game.art.mimicClip });
+                }
+                if (game.creaturesEaten === eaten) requestAnimationFrame(sample);
+                else window.__pullMouthDone = true;
+            };
+            requestAnimationFrame(sample);
+        });
+        await page.keyboard.press('KeyZ');
+        await page.waitForFunction(() => window.__pullMouthDone, null, { timeout: 60000 });
+        const pull = await page.evaluate(() => window.__pullMouthSamples);
+        const pullElapsed = await page.evaluate(() => window.__pullMouthSamples.at(-1)?.ms - window.__pullMouthStart);
+        const report = {
+            errors, edgeSamples: edges.length,
+            overflow: Object.fromEntries(overflow.map(o => [o.clip, { x: o.screenLeft, right: o.screenRight }])),
+            humanSizeRatio, elfSizeRatio, elfToHumanHeightRatio, bombWidthRatio, bombLeadingOffset, crownWidthRatio, diamondWidthRatio, potionHeightRatio,
+            pickupGeometryFailures,
+            cameraOffsets: { min: Math.min(...cameraOffsets), max: Math.max(...cameraOffsets) },
+            before, after, snapped, bite, pull, pullElapsed,
+        };
+        await fs.promises.writeFile(path.join(OUT_DIR, 'art-feedback.json'), JSON.stringify(report, null, 2));
+        assert(Math.min(...cameraOffsets) <= -7 && Math.max(...cameraOffsets) >= 7,
+            'edge check exercises both extremes of the strongest gameplay screen shake');
+        assert(overflow.length === 0, `all falling artwork stays inside the shaken viewport through complete cycles (${overflow.length} clipped samples)`);
+        assert(['human-male-fall', 'human-female-fall', 'elf-male-fall', 'elf-female-fall'].every(clip => edges.some(o => o.clip === clip)),
+            'both genders of humans and elves are checked at the screen edges');
+        assert(['human-male-fall', 'human-female-fall', 'elf-male-fall', 'elf-female-fall'].every(clip => {
+            const samples = edges.filter(o => o.clip === clip);
+            // Slow software rendering may skip many of the 30 fps frames.
+            // Advancement is independent of the pixel-based motion check.
+            return samples.every(o => !o.animationPaused) && new Set(samples.map(o => o.frame)).size > 1;
+        }), 'all four humanoid falling animations advance with the default motion setting');
+        // Opposite phases of the leg motion change occupied height slightly;
+        // even at those extremes, elves should be at most 10% taller.
+        assert(humanSizeRatio >= 1.20 && humanSizeRatio <= 1.27 && elfSizeRatio >= 1.03 && elfSizeRatio <= 1.09 && elfToHumanHeightRatio <= 1.10,
+            'humans use the slightly larger trial size and elves retain their agreed scale');
+        assert(bombs.length > 0 && bombWidthRatio >= 0.87 && bombWidthRatio <= 0.92,
+            'the bomb uses the further reduced display size');
+        assert(bombs.every(o => Math.abs(o.width - 77.625) < 0.001 && Math.abs(o.height - 86.0625) < 0.001) && bombLeadingOffset < 1,
+            'the bomb retains its original contact footprint and its painted bottom meets the contact edge');
+        assert(crowns.length > 0 && crownWidthRatio >= 1.19 && crownWidthRatio <= 1.26,
+            'crowns use the smaller display size');
+        assert(diamonds.length > 0 && potions.length > 0 && diamondWidthRatio >= 1.16 && diamondWidthRatio <= 1.24
+            && potionHeightRatio >= 1.10 && potionHeightRatio <= 1.16,
+        'diamonds and health potions use the smaller display sizes');
+        assert(pickupGeometryFailures.length === 0,
+        'smaller treasure and potion artwork retains the contact geometry and meets the floor cleanly');
+        assert(before && after && snapped, 'a rising jump visibly opens before a catch, snaps shut, then reopens while still rising');
+        assert(pull.length > 0 && pullElapsed >= 1000
+            && pull.every(s => s.lid === 'open' && s.clip.includes('open')),
+        'the painted mouth stays open through the full tentacle reach and pull');
+        await openTitle();
+        await startRun();
+        await page.evaluate(() => window.__mimicFeeder.debug.setSpawning(false));
+        await page.keyboard.down('ArrowLeft');
+        try {
+            await page.waitForFunction(() => window.__mimicFeeder.snapshot().game.mimicX < 150);
+        } finally {
+            await page.keyboard.up('ArrowLeft');
+        }
+        await page.evaluate(() => {
+            const hook = window.__mimicFeeder;
+            // A nearly vertical takeoff, heading slightly inward from the left wall.
+            window.__artDragonRandom = 0.505;
+            hook.debug.spawn('dragon', 118);
+        });
+        const nearWallFlight = await page.waitForFunction(() => {
+            const { game } = window.__mimicFeeder.snapshot();
+            const dragon = game?.art.objects.find(object => object.kind === 'dragon');
+            if (!dragon) throw new Error('The dragon disappeared during the wall escape check');
+            if (game.flyingDragons > 0) window.__artDragonTakeoff ??= { time: game.playTimeMs, y: dragon.y };
+            const takeoff = window.__artDragonTakeoff;
+            if (!takeoff) return false;
+            const flightMs = game.playTimeMs - takeoff.time;
+            if (game.flyingDragons > 0 && flightMs < 600) return false;
+            return { flightMs, rise: takeoff.y - dragon.y };
+        }, null, { timeout: 60000 }).then(result => result.jsonValue());
+        assert(nearWallFlight.flightMs >= 600 && nearWallFlight.rise > 100,
+            `a dragon near the wall can sustain an inward escape (${Math.round(nearWallFlight.flightMs)} ms, ${Math.round(nearWallFlight.rise)} px of rise)`);
+        assert(errors.length === 0, 'art feedback regression has no page errors');
+    } finally { await page.close(); }
+}
+
+/** Inspect canvas pixels independently of the sprite's reported bounds. */
+async function paintedPixels(page, outline = false) {
+    const png = await page.locator('canvas').screenshot();
+    return page.evaluate(async ({ data, outline }) => {
+        const image = new Image();
+        image.src = 'data:image/png;base64,' + data;
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = image.width; canvas.height = image.height;
+        const context = canvas.getContext('2d');
+        context.drawImage(image, 0, 0);
+        const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+        const contour = [];
+        const painted = i => Math.max(pixels[i], pixels[i + 1], pixels[i + 2]) > 20;
+        let left = canvas.width, right = 0, top = canvas.height, bottom = 0, count = 0;
+        for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) {
+            const i = (y * canvas.width + x) * 4;
+            if (painted(i)) {
+                left = Math.min(left, x); right = Math.max(right, x + 1);
+                top = Math.min(top, y); bottom = Math.max(bottom, y + 1); count++;
+                if (outline && (!painted(i - 4) || !painted(i + 4) || !painted(i - canvas.width * 4) || !painted(i + canvas.width * 4))) contour.push([x, y]);
+            }
+        }
+        return { width: canvas.width, height: canvas.height, left, right, top, bottom, count, ...(outline ? { contour } : {}) };
+    }, { data: png.toString('base64'), outline });
+}
+
+async function checkRenderedArt(browser) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    const report = { edges: [], corrected: [], motion: [], errors: [] };
+    page.on('pageerror', error => report.errors.push(error.message));
+    const probe = async (kind, side, frame, options, outline = false) => {
+        await page.evaluate(args => window.__mimicFeeder.debug.probeObject(...args), [kind, side, String(frame), options]);
+        // Include a complete scene update and render, including after a resize.
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        return paintedPixels(page, outline);
+    };
+    const inside = p => p.count > 100 && p.left > 0 && p.right < p.width;
+    try {
+        await page.goto(GAME_URL + '?test&floor=7');
+        await page.waitForFunction(() => window.__mimicFeeder?.ready.includes('title'), null, { timeout: 60000 });
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => window.__mimicFeeder.snapshot().running.includes('game'));
+        // A deliberately clipped fixture proves that the pixel check can fail.
+        const clipped = await probe('goblin', 'right', 0, { x: 1920 });
+        assert(!inside(clipped) && clipped.right === clipped.width, 'pixel check detects a goblin placed halfway past the right edge');
+        report.negativeControl = clipped;
+        for (const kind of ['goblin', 'crown', 'diamond']) for (const side of ['left', 'right']) {
+            const pixels = await probe(kind, side, 0, { x: side === 'left' ? 0 : 1920, running: true });
+            const object = await page.evaluate(() => window.__mimicFeeder.snapshot().game.art.objects[0]);
+            report.corrected.push({ kind, side, pixels, leadingOffset: object.leadingOffset });
+            assert(inside(pixels), `a ${kind} displaced past the ${side} edge is brought fully inside during its fall`);
+            if (kind !== 'goblin') assert(Math.abs(object.leadingOffset) < 1,
+                `correcting the ${kind} at the ${side} edge preserves its vertical contact alignment`);
+        }
+        for (const viewport of [{ width: 1280, height: 720 }, { width: 900, height: 900 }, { width: 720, height: 1000 }]) {
+            await page.setViewportSize(viewport);
+            for (const kind of ['goblin', 'human', 'elf']) for (const side of ['left', 'right']) {
+                const frames = kind === 'goblin' ? [0, 5, 10] : kind === 'human' ? [0, 12, 36] : [0, 15, 45];
+                for (const frame of frames) {
+                    const pixels = await probe(kind, side, frame);
+                    report.edges.push({ viewport, kind, side, frame, pixels });
+                }
+            }
+        }
+        assert(report.edges.every(sample => inside(sample.pixels)), 'rendered goblins, humans and elves stay inside both edges at wide, square and portrait window sizes');
+        const retina = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
+        try {
+            retina.on('pageerror', error => report.errors.push(error.message));
+            await retina.goto(GAME_URL + '?test&floor=7');
+            await retina.waitForFunction(() => window.__mimicFeeder?.ready.includes('title'), null, { timeout: 60000 });
+            await retina.keyboard.press('Enter');
+            await retina.waitForFunction(() => window.__mimicFeeder.snapshot().running.includes('game'));
+            for (const side of ['left', 'right']) {
+                await retina.evaluate(side => window.__mimicFeeder.debug.probeObject('goblin', side, '10'), side);
+                await retina.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+                const pixels = await paintedPixels(retina);
+                report.edges.push({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2, kind: 'goblin', side, frame: 10, pixels });
+                assert(inside(pixels), `rendered goblin stays inside the ${side} edge at double display density`);
+            }
+        } finally { await retina.close(); }
+        await page.setViewportSize({ width: 1280, height: 720 });
+        for (const [kind, x, variant] of [['human', 420, 'male'], ['human', 701, 'female'], ['elf', 1240, 'male'], ['elf', 1501, 'female']]) {
+            const frames = kind === 'human' ? [0, 12, 24, 36] : [0, 15, 30, 45];
+            const pixels = [];
+            for (const frame of frames) pixels.push(await probe(kind, 'left', frame, { x }, true));
+            const movement = Math.max(...['left', 'right', 'top', 'bottom'].map(edge => Math.max(...pixels.map(p => p[edge])) - Math.min(...pixels.map(p => p[edge]))));
+            // Outline distance catches moving limbs inside the overall head-to-
+            // foot rectangle. The character anchor is fixed for these frames.
+            let contourMovement = 0;
+            for (const a of pixels) for (const b of pixels) for (const [x, y] of a.contour) {
+                let nearest = Infinity;
+                for (const [bx, by] of b.contour) nearest = Math.min(nearest, (x - bx) ** 2 + (y - by) ** 2);
+                contourMovement = Math.max(contourMovement, Math.sqrt(nearest));
+            }
+            for (const p of pixels) delete p.contour;
+            report.motion.push({ kind, variant, pixels, extentMovementPixels: movement, contourMovementPixels: contourMovement });
+        }
+        assert(report.motion.every(sample => sample.contourMovementPixels >= 3), 'all four humanoid loops show at least three pixels of visible silhouette movement at a 1280px game width');
+        assert(report.motion.filter(sample => sample.kind === 'elf').every(sample => sample.contourMovementPixels >= 8),
+            'both elf variants have stronger visible motion at gameplay size');
+        assert(report.errors.length === 0, 'rendered-art checks have no page errors');
+    } finally {
+        await fs.promises.writeFile(path.join(OUT_DIR, 'rendered-art.json'), JSON.stringify(report, null, 2));
+        await page.close();
+    }
+}
+
+/** The entrance headline, painted boss clearance and stable playfield. */
+async function checkBossPresentation(browser) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    try {
+        await page.goto(GAME_URL + '?test&floor=2');
+        await page.waitForFunction(() => window.__mimicFeeder?.ready.includes('title'), null, { timeout: 60000 });
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => window.__mimicFeeder.snapshot().running.includes('game'));
+        await page.evaluate(() => {
+            window.__mimicFeeder.debug.setSpawning(false);
+            window.__mimicFeeder.debug.grant('shadowBolt');
+        });
+        await page.waitForFunction(() => window.__mimicFeeder.snapshot().card?.ready);
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => window.__mimicFeeder.snapshot().running.includes('game') && window.__mimicFeeder.snapshot().notices.showing === 0);
+        await page.evaluate(() => {
+            const hook = window.__mimicFeeder;
+            hook.debug.startBoss();
+            const start = hook.snapshot().game.playTimeMs;
+            window.__bossPresentation = [];
+            const sample = () => {
+                const s = hook.snapshot();
+                window.__bossPresentation.push({ time: s.game.playTimeMs, boss: s.game.boss, card: s.notices.boss, zoom: s.game.art.cameraZoom });
+                if (s.game.playTimeMs < start + 2400) requestAnimationFrame(sample);
+                else window.__bossPresentationDone = true;
+            };
+            sample();
+        });
+        await page.waitForFunction(() => window.__bossPresentationDone, null, { timeout: 60000 });
+        const samples = await page.evaluate(() => window.__bossPresentation);
+        await page.screenshot({ path: path.join(OUT_DIR, 'boss-presentation.png') });
+        await fs.promises.writeFile(path.join(OUT_DIR, 'boss-presentation.json'), JSON.stringify({ errors, samples }, null, 2));
+        // The HUD tween can finish before the sampled game clock reaches 2400 ms
+        // on a slow renderer. Check the card at arrival and while it is present.
+        const entrance = samples.filter(s => s.card !== null);
+        assert(samples[0]?.card && entrance.some(s => s.time > samples[0].time)
+            && entrance.every(s => s.card.lines.length === 1 && s.card.lines[0] === 'The Flying Demon'),
+            'the boss entrance has one clear headline without the separate small label');
+        // Wings narrow during each beat; compare their maximum span.
+        const wingspan = Math.max(...samples.map(s => s.boss.paint.width));
+        assert(samples.every(s => s.boss && s.boss.paint.y >= 82 && s.boss.paint.y + s.boss.paint.height <= 250)
+            && wingspan >= 255 && wingspan <= 285,
+        'the boss uses the smaller trial size with clear space below the HUD');
+        assert(entrance.every(s => s.card.bounds.y - s.boss.paint.y - s.boss.paint.height >= 12),
+            'the announcement sits below the boss instead of covering its body');
+        assert(samples.every(s => Math.abs(s.zoom - 1) < 0.001),
+            'the entrance keeps the playfield at its normal zoom');
+        assert(samples.every(s => Math.abs(s.boss.width - 168.75) < 0.001 && Math.abs(s.boss.height - 150 * 1080 / 768 * 104 / 106 * 0.9) < 0.001),
+            'boss artwork changes preserve the original combat footprint');
+        const burst = await page.evaluate(() => new Promise(resolve => {
+            const hook = window.__mimicFeeder, start = hook.snapshot().game.playTimeMs;
+            const initialHealth = hook.snapshot().game.boss.health;
+            const observations = { initialHealth };
+            let second = false, recovery = false;
+            hook.debug.damageBoss(1);
+            const sample = () => {
+                const s = hook.snapshot().game;
+                if (!second && s.playTimeMs >= start + 250) {
+                    second = true;
+                    hook.debug.damageBoss(1);
+                }
+                if (!recovery && s.playTimeMs >= start + 650) {
+                    recovery = true;
+                    observations.recovered = s.boss;
+                    hook.debug.damageBoss(1);
+                    observations.hitWhileSteady = hook.snapshot().game.boss;
+                }
+                if (s.playTimeMs < start + 950) requestAnimationFrame(sample);
+                else { observations.moved = s.boss; resolve(observations); }
+            };
+            requestAnimationFrame(sample);
+        }));
+        await fs.promises.writeFile(path.join(OUT_DIR, 'boss-flinch.json'), JSON.stringify(burst, null, 2));
+        assert(burst.recovered.phase === 'flying' && burst.recovered.health === burst.initialHealth - 2,
+            'a second bolt during the flinch deals damage without extending the stun');
+        assert(burst.hitWhileSteady.phase === 'flying' && burst.hitWhileSteady.health === burst.initialHealth - 3,
+            'hits during recovery still deal damage without starting another flinch');
+        assert(burst.moved.phase === 'flying' && Math.abs(burst.moved.x - burst.recovered.x) > 30,
+            'the boss keeps moving through rapid hits after recovering');
+        assert(errors.length === 0, 'boss presentation has no page errors');
+    } finally { await page.close(); }
+}
+
 async function main() {
     const headerRules = loadDistHeaderRules();
     fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -946,7 +1515,19 @@ async function main() {
     console.log(`Serving ${DIST} at ${GAME_URL} with ${headerRules.length} _headers rules`);
 
     try {
+        if (process.argv.includes('--boss-presentation')) {
+            await checkBossPresentation(browser);
+            return;
+        }
+        if (process.argv.includes('--art-feedback')) {
+            await checkArtFeedback(browser);
+            await checkRenderedArt(browser);
+            return;
+        }
         await checkGame(browser);
+        await checkBossPresentation(browser);
+        await checkArtFeedback(browser);
+        await checkRenderedArt(browser);
         await checkNotices(browser);
         await checkLoading(browser);
         await checkLateMusic(browser);

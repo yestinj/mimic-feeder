@@ -71,7 +71,7 @@ export class PreloadScene extends Phaser.Scene {
             });
             return;
         }
-        if (missing.some((file) => file.type === 'image')) {
+        if (missing.some((file) => file.type === 'image' || file.type === 'json')) {
             this.showLoadFailed();
             return;
         }

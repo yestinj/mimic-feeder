@@ -4,16 +4,18 @@ import type { Rng } from './spawner';
 import { ZONES_PER_FLOOR } from './progression';
 
 export const BOSS = {
-    /** Drawn 150 px square; the hitbox is the top 90% and middle 80% of that. */
+    /** Original 150 px combat footprint; the hitbox is its top 90% and middle 80%. */
     size: 150,
     hitboxWidth: 0.8,
     hitboxHeight: 0.9,
     /** Its centre's height from the top. */
-    y: 100,
+    y: 90,
     /** Side-to-side speed before the floor multiplier (3 px per frame). */
     speed: 180,
     /** Hovers this long before it starts moving and firing. */
     idleMs: 1000,
+    /** Existing seven-frame, 12 fps hit-stun duration, independent of the replacement art. */
+    hitMs: 7 / 12 * 1000,
     /** Its death animation; then the next floor begins. */
     dyingMs: 2000,
     /** Fireballs: 60 px, falling at 10 px per frame before the floor multiplier. */

@@ -1,15 +1,17 @@
 import * as Phaser from 'phaser';
-import { ANIMATIONS, MUSIC, backgroundKey, firstFrame, floorBackground, shownBackgroundIndex } from '../assets';
+import { MUSIC, backgroundKey, firstFrame, floorBackground, shownBackgroundIndex } from '../assets';
+import { artEffect, setArt } from '../art';
 import { MusicPlayer, playSound } from '../audio';
 import { DESIGN_HEIGHT, DESIGN_WIDTH, GROUND_Y, RUN_SCALE, SIZE_SCALE } from '../config';
 import { Boss } from '../game/Boss';
-import { FallingObject, objectWidth } from '../game/FallingObject';
+import { FallingObject, objectSpawnHalfWidth } from '../game/FallingObject';
 import { Judgment } from '../game/Judgment';
 import { Mimic } from '../game/Mimic';
 import { ShadowBolts } from '../game/ShadowBolts';
 import { Tentacles } from '../game/Tentacles';
 import { Ambience } from '../game/ambience';
-import { GLOW_COLOURS, boltHit, explode, pointsPopup, shake, shakeStrength, spawnGlow, splat } from '../game/effects';
+import { GLOW_COLOURS, boltHit, explode, hazardBurst, pointsPopup, shake, shakeStrength, spawnGlow, splat, sideSplat, floorRemnant, dissolve, dashWake } from '../game/effects';
+import { hazardImpactPoint } from '../game/impactMotion';
 import { ABILITIES, Cooldowns, DoubleTap, nearestTargets, type Ability } from '../rules/abilities';
 import { BOSS } from '../rules/boss';
 import { CAT_FADE_MS, CAT_RESCUE_MS } from '../rules/cats';
@@ -25,6 +27,7 @@ import { prefersReducedMotion } from '../motion';
 import { profile, updateProfile } from '../profile';
 import { addTotals, bestsBeaten, bestsWith, recordRun } from '../rules/save';
 import { GUIDE_ENTRIES, type GuideKey } from '../rules/guide';
+import { UI } from '../ui/kit';
 import { TIER_POINTS, newlyEarned, withUnlocked } from '../rules/achievements';
 import { markDiscovered, markIntroduced, wasIntroduced } from '../session';
 import { DEBUG_MODE, PRACTICE_FLOOR, markReady, setDebugApi, setGameView } from '../testHook';
@@ -90,8 +93,6 @@ const GAME_OVER_HOLD_MS = 1800;
  * hazard hit, light for good things. Skipped when shake is off in Settings.
  */
 const SHAKE = { hazardHit: 7, heartLost: 3, bombShot: 4, powerUp: 3, treasure: 2, dash: 2, bossEntrance: 8 } as const;
-/** How far the camera pushes in as a boss arrives. */
-const BOSS_PUSH_ZOOM = 1.06;
 /** A moment's freeze on big hits (ms); skipped with reduced motion. */
 const HIT_STOP_MS = { heartLost: 70, bombShot: 45 } as const;
 
@@ -271,16 +272,14 @@ export class GameScene extends Phaser.Scene {
         }));
     }
 
-    /** The boss's hitbox while it's here, so the HUD can fade what it flies behind. */
+    /** Painted boss bounds, so HUD pieces also make room for the wings. */
     bossBounds(): Rect | null {
-        const body = this.boss?.body;
-        return body ? { x: body.x, y: body.y, width: body.width, height: body.height } : null;
+        return this.boss?.visualRect() ?? null;
     }
 
     /** Where the mimic is, so the HUD can fade what it's standing behind. */
     mimicBounds(): Rect {
-        const { x, y, displayWidth, displayHeight } = this.mimic.sprite;
-        return { x: x - displayWidth / 2, y: y - displayHeight, width: displayWidth, height: displayHeight };
+        return this.mimic.visualRect();
     }
 
     /** Where the cats sitting on the floor are, so the HUD can fade what they sit behind. */
@@ -368,7 +367,27 @@ export class GameScene extends Phaser.Scene {
         });
         setDebugApi({
             grant: (ability) => this.debugGrant(ability),
-            spawn: (kind, x) => this.addObject(kind as ObjectKind, x ?? this.mimic.centerX),
+            spawn: (kind, x) => { this.addObject(kind as ObjectKind, x ?? this.mimic.centerX); },
+            spawnAtEdge: (kind, side, inset = 0) => { this.addObject(kind as ObjectKind,
+                this.placeX(kind as ObjectKind, () => side === 'left' ? 0 : 1 - Number.EPSILON) + (side === 'left' ? inset : -inset)); },
+            probeObject: (kind, side, frame, options = {}) => {
+                this.spawning = false;
+                this.objects.clear(true, true);
+                this.cameras.main.setBackgroundColor(0x000000).resetFX();
+                this.scene.setVisible(false, 'hud');
+                const object = this.addObject(kind as ObjectKind, options.x ?? this.placeX(kind as ObjectKind, () => side === 'left' ? 0 : 1 - Number.EPSILON));
+                // Exclude the treasure's spawn glow as well as the playfield.
+                this.cameras.main.ignore(this.children.list.filter(child => child !== object));
+                const vy = object.body.velocity.y;
+                object.body.reset(options.x ?? object.x, DESIGN_HEIGHT / 2);
+                object.body.updateFromGameObject();
+                object.body.prev.copy(object.body.position);
+                object.body.prevFrame.copy(object.body.position);
+                object.setVelocity(0, vy);
+                object.setFrame(frame);
+                if (options.running) this.scene.resume();
+                else { object.anims.pause(); this.scene.pause(); }
+            },
             setSpawning: (on) => {
                 this.spawning = on;
                 if (!on) {
@@ -403,6 +422,22 @@ export class GameScene extends Phaser.Scene {
             level: this.run.level,
             playTimeMs: this.run.playTimeMs,
             mimicX: this.mimic.centerX,
+            art: {
+                pickupIcons: { staff: this.textures.exists(UI.iconStaff), magnetism: this.textures.exists(UI.iconMagnetism) },
+                mimicClip: String(this.mimic.sprite.getData('artClip')),
+                mimicFrame: String(this.mimic.sprite.frame.name),
+                mimicPaintHeight: this.mimic.visualRect().height,
+                mimicClosedHeight: this.textures.getFrame('art-mimic-closed', '0').height * this.mimic.sprite.scaleY,
+                mimicBody: { width: this.mimic.rect().width, height: this.mimic.rect().height },
+                mimicVelocityY: this.mimic.velocityY,
+                mimicOnGround: this.mimic.onGround,
+                cameraOffsetX: this.cameras.main.matrixCombined.transformPoint(0, 0).x,
+                cameraZoom: this.cameras.main.zoom,
+                bolts: (this.bolts.group.getChildren() as Phaser.Physics.Arcade.Sprite[]).filter(bolt => bolt.active)
+                    .map(bolt => ({ frame: String(bolt.frame.name), animationPaused: bolt.anims.isPaused })),
+                backgroundSize: [this.textures.getFrame(this.shownBackground).width, this.textures.getFrame(this.shownBackground).height] as const,
+                objects: this.activeObjects().map(o => ({ kind: o.kind, clip: String(o.getData('artClip')), frame: String(o.frame.name), animationPaused: o.anims.isPaused, x: o.x, y: o.y, width: o.body.width, height: o.body.height, leadingOffset: o.visualBottom - o.body.bottom, paint: o.visualRect() })),
+            },
             objects: this.objects.countActive(),
             abilities: ABILITIES.filter((ability) => this.run.hasAbility(ability)),
             creaturesEaten: this.run.creaturesEaten,
@@ -411,8 +446,15 @@ export class GameScene extends Phaser.Scene {
             catsRescued: this.run.catsRescued,
             flyingDragons: this.activeObjects().filter((object) => object.flightLeftMs !== null).length,
             waitingCats: this.activeObjects().filter((object) => object.waitedMs !== null && !object.rescued).length,
-            boss: this.boss ? { health: this.boss.health, max: this.boss.maxHealth, phase: this.boss.phase } : null,
-            judgment: this.judgment ? { phase: this.judgment.phase, gap: this.judgment.gap } : null,
+            boss: this.boss ? { health: this.boss.health, max: this.boss.maxHealth, phase: this.boss.phase, x: this.boss.x, y: this.boss.y, width: this.boss.body.width, height: this.boss.body.height, fireY: this.boss.fireY, paint: this.boss.visualRect() } : null,
+            judgment: this.judgment ? {
+                phase: this.judgment.phase,
+                gap: this.judgment.gap,
+                mimicPaint: this.mimic.visualRect(),
+                fireballContacts: this.children.list.flatMap(sprite =>
+                    sprite instanceof Phaser.GameObjects.Sprite && sprite.getData('artClip') === 'fireballBurst' && sprite.y < GROUND_Y - 1
+                        ? [{ x: sprite.x, y: sprite.y }] : []),
+            } : null,
             boltsCast: this.run.uses.shadowBolt,
             food: this.activeObjects()
                 .filter((object) => isEdible(object.kind) && object.waitedMs === null)
@@ -474,7 +516,7 @@ export class GameScene extends Phaser.Scene {
         const mouth = this.mimic.mouth;
         this.tentacles.update(delta, mouth.x, mouth.y, (target) => this.eatGrabbed(target));
         if (this.tentacles.active) {
-            this.mimic.holdOpen(this.playClock);
+            this.mimic.holdOpen(this.playClock + delta);
         }
 
         const left = this.keys.left.isDown || this.keys.a.isDown;
@@ -482,6 +524,7 @@ export class GameScene extends Phaser.Scene {
         this.mimic.update(Number(right) - Number(left), this.foodNearby(), this.playClock);
 
         for (const object of this.activeObjects()) {
+            object.tickArt(delta);
             object.steerTowards(this.mimic.centerX, this.mimic.centerY);
             if (object.kind === 'dragon') {
                 this.updateDragon(object, delta);
@@ -572,14 +615,9 @@ export class GameScene extends Phaser.Scene {
         if (this.ending || !this.cooldowns.ready('dash') || !this.doubleTap.press(direction, time) || !this.useAbility('dash')) {
             return;
         }
-        const { sprite } = this.mimic;
-        const ghost = this.add.image(sprite.x, sprite.y, sprite.texture.key)
-            .setOrigin(0.5, 1)
-            .setScale(sprite.scaleX, sprite.scaleY)
-            .setAlpha(0.45)
-            .setDepth(DEPTH.mimic - 0.1);
-        this.tweens.add({ targets: ghost, alpha: 0, duration: 220, onComplete: () => ghost.destroy() });
+        const from = this.mimic.centerX;
         this.mimic.dash(direction * DASH_DISTANCE);
+        dashWake(this, from, this.mimic.sprite.x, this.mimic.sprite.y, this.mimic.rect().width, this.mimic.rect().height);
         shake(this.cameras.main, SHAKE.dash);
         playSound(this, 'dashWhoosh');
     }
@@ -589,6 +627,7 @@ export class GameScene extends Phaser.Scene {
             return;
         }
         this.bolts.fire(this.mimic.centerX, this.mimic.centerY);
+        artEffect(this, this.mimic.mouth.x, this.mimic.mouth.y, 'cast-flash', this.run.growth.size).setDepth(DEPTH.effects);
         this.mimic.holdAjar(this.playClock + CAST_LID_MS);
         playSound(this, 'castSpell');
     }
@@ -618,6 +657,8 @@ export class GameScene extends Phaser.Scene {
                 object.magnetise(MAGNET_PULL);
             }
         }
+        artEffect(this, this.mimic.centerX, this.mimic.centerY, 'magnet-activation', this.run.growth.size).setDepth(DEPTH.mimic - 0.05);
+        artEffect(this, this.mimic.centerX, this.mimic.centerY, 'magnet-activation-front', this.run.growth.size).setDepth(DEPTH.mimic + 0.05);
         playSound(this, 'magnetism');
     }
 
@@ -655,17 +696,19 @@ export class GameScene extends Phaser.Scene {
         }
     }
 
-    private placeX(kind: ObjectKind): number {
+    private placeX(kind: ObjectKind, rng = this.random): number {
         return pickSpawnX({
             fieldWidth: DESIGN_WIDTH,
-            halfWidth: objectWidth(this, kind) / 2,
+            halfWidth: objectSpawnHalfWidth(this.textures, kind),
             recent: this.history.recent,
             minGap: SPAWNING.minGap * SIZE_SCALE,
             attempts: SPAWNING.placementAttempts,
-        }, this.random);
+        }, rng);
     }
 
-    private addObject(kind: ObjectKind, x: number): void {
+    private addObject(kind: ObjectKind, x: number): FallingObject {
+        const half = objectSpawnHalfWidth(this.textures, kind);
+        x = Phaser.Math.Clamp(x, half, DESIGN_WIDTH - half);
         const variation = 1 + (this.random() * 2 - 1) * SPAWNING.speedVariation;
         const object = new FallingObject(this, kind, x, variation);
         this.meet(kind);
@@ -678,12 +721,19 @@ export class GameScene extends Phaser.Scene {
             playSound(this, 'castSpell');
             spawnGlow(this, object, GLOW_COLOURS[kind], object.displayWidth * 1.8).setDepth(DEPTH.glow);
         }
+        return object;
     }
 
     /** True when food (not a hazard) is close enough to open the lid. */
     private foodNearby(): boolean {
         const reach = expand(this.mimic.rect(), MIMIC.lidOpenDistance * SIZE_SCALE);
-        return this.activeObjects().some((object) => !isHazard(object.kind) && overlaps(reach, object.rect()));
+        return this.activeObjects().some(object => {
+            if (isHazard(object.kind)) return false;
+            // Give the painted lid a brief lead as a jump closes on food.
+            // This is visual anticipation; contact still uses the original bodies.
+            const lead = Math.max(0, object.body.velocity.y - this.mimic.velocityY) * 0.08;
+            return overlaps({ ...reach, y: reach.y - lead, height: reach.height + lead }, object.rect());
+        });
     }
 
     /**
@@ -714,7 +764,7 @@ export class GameScene extends Phaser.Scene {
                 if (isEdible(kind)) {
                     events = this.run.eat(kind);
                 }
-                this.mimic.bite(this.playClock);
+                this.mimic.bite();
                 playSound(this, kind === 'cat' ? 'catMeow' : 'collect');
                 break;
             case 'collect':
@@ -735,14 +785,14 @@ export class GameScene extends Phaser.Scene {
                 } else if (isCreature(kind)) {
                     events = this.run.sideHit(kind);
                 }
-                splat(this, object.x, object.y, object.displayWidth).setDepth(DEPTH.effects);
+                sideSplat(this, this.mimic.centerX + (Math.sign(object.x - this.mimic.centerX) || 1) * this.mimic.rect().width * 0.46, object.y, object.body.width, Math.sign(object.x - this.mimic.centerX) || 1, kind === 'wraith').setDepth(DEPTH.effects);
                 playSound(this, kind === 'cat' ? 'catHurt' : 'splat');
                 break;
             case 'detonate':
                 if (isHazard(kind)) {
                     // A bomb pulled in by Magnetism is a Hot Snack (a secret achievement).
                     events = this.run.detonate(kind, object.magnetSpeed !== null);
-                    explode(this, kind, object.x, object.y, object.displayWidth, object.displayHeight).setDepth(DEPTH.effects);
+                    this.burstOnMimic(kind, object.rect());
                 }
                 playSound(this, 'explode');
                 shake(this.cameras.main, SHAKE.hazardHit);
@@ -762,13 +812,16 @@ export class GameScene extends Phaser.Scene {
         }
         let events: RunEvent[] = [];
         if (isCreature(kind)) {
+            this.mimic.floorMiss();
             events = this.run.miss(kind);
-            splat(this, object.x, GROUND_Y, object.displayWidth).setDepth(DEPTH.effects);
+            if (kind === 'wraith') floorRemnant(this, kind, object.x, GROUND_Y)?.setDepth(DEPTH.effects);
+            else splat(this, object.x, GROUND_Y, object.body.width).setDepth(DEPTH.effects);
             playSound(this, 'splat');
         } else if (isShiny(kind) || isPowerUp(kind)) {
+            floorRemnant(this, kind, object.x, GROUND_Y)?.setDepth(DEPTH.effects);
             playSound(this, 'glassBreak');
         } else if (isHazard(kind)) {
-            explode(this, kind, object.x, GROUND_Y - object.displayHeight / 2, object.displayWidth, object.displayHeight).setDepth(DEPTH.effects);
+            explode(this, kind, object.x, GROUND_Y - object.body.height / 2 + (kind === 'bomb' ? object.visualCentreY - object.y : 0), object.body.width, object.body.height).setDepth(DEPTH.effects);
             playSound(this, 'explode');
         }
         object.destroy();
@@ -782,7 +835,7 @@ export class GameScene extends Phaser.Scene {
         }
         const kind = target.kind;
         const events = isEdible(kind) ? this.run.eat(kind) : [];
-        this.mimic.bite(this.playClock);
+        this.mimic.bite();
         playSound(this, kind === 'cat' ? 'catMeow' : 'collect');
         target.destroy();
         this.apply(events, false);
@@ -833,10 +886,11 @@ export class GameScene extends Phaser.Scene {
             return;
         }
         dragon.flightLeftMs -= delta;
-        const half = dragon.displayWidth / 2;
+        // Atlas padding can reach the wall or ceiling before the dragon does.
+        const half = dragon.body.width / 2;
         if (dragon.flightLeftMs <= 0 || dragon.x - half < 0 || dragon.x + half > DESIGN_WIDTH) {
             dragon.endFlight(this.dropSpeed());
-        } else if (dragon.y - dragon.displayHeight / 2 < 0 && dragon.body.velocity.y < 0) {
+        } else if (dragon.y - dragon.body.height / 2 < 0 && dragon.body.velocity.y < 0) {
             // At the top it carries on sideways.
             dragon.setVelocityY(0);
         }
@@ -868,17 +922,10 @@ export class GameScene extends Phaser.Scene {
         this.bossEntrance();
     }
 
-    /** The boss arrives: a rumble, and (unless motion is reduced) the camera pushes in and settles back. */
+    /** A rumble marks the arrival; keep the larger artwork and floor inside the view. */
     private bossEntrance(): void {
         shake(this.cameras.main, SHAKE.bossEntrance);
         playSound(this, 'bossRumble');
-        if (prefersReducedMotion()) {
-            return;
-        }
-        const camera = this.cameras.main;
-        // The camera's zoom takes easing functions, not their names.
-        camera.zoomTo(BOSS_PUSH_ZOOM, 450, Phaser.Math.Easing.Sine.Out);
-        this.time.delayedCall(1100, () => camera.zoomTo(1, 700, Phaser.Math.Easing.Sine.InOut));
     }
 
     /** Clears the board for the boss: creatures and cats splat, hazards go off, anything else vanishes. No lives are lost. */
@@ -886,10 +933,10 @@ export class GameScene extends Phaser.Scene {
         this.tentacles.clear();
         for (const object of this.activeObjects()) {
             if (isEdible(object.kind)) {
-                splat(this, object.x, object.y, object.displayWidth).setDepth(DEPTH.effects);
+                dissolve(this, object).setDepth(DEPTH.effects);
                 playSound(this, 'splat');
             } else if (isHazard(object.kind)) {
-                explode(this, object.kind, object.x, object.y, object.displayWidth, object.displayHeight).setDepth(DEPTH.effects);
+                explode(this, object.kind, object.x, object.y, object.body.width, object.body.height).setDepth(DEPTH.effects);
                 playSound(this, 'explode');
             }
             object.destroy();
@@ -899,8 +946,10 @@ export class GameScene extends Phaser.Scene {
     private updateBoss(delta: number): void {
         this.boss?.tick(delta, (x, y, speed) => this.fireBossFireball(x, y, speed), () => this.bossGone());
         for (const fireball of this.bossFireballs.getChildren() as Phaser.Physics.Arcade.Sprite[]) {
+            const tail = fireball.getData('birthTail') as Phaser.GameObjects.Sprite | undefined;
+            if (tail?.active) tail.setPosition(fireball.x, fireball.y);
             if (fireball.active && fireball.body && fireball.body.bottom >= GROUND_Y) {
-                explode(this, 'fireball', fireball.x, GROUND_Y - fireball.displayHeight / 2, fireball.displayWidth, fireball.displayHeight).setDepth(DEPTH.effects);
+                explode(this, 'fireball', fireball.x, GROUND_Y - fireball.body.height / 2, BOSS.fireballSize * SIZE_SCALE, BOSS.fireballSize * SIZE_SCALE).setDepth(DEPTH.effects);
                 playSound(this, 'explode');
                 fireball.destroy();
             }
@@ -909,10 +958,20 @@ export class GameScene extends Phaser.Scene {
 
     private fireBossFireball(x: number, y: number, speed: number): void {
         const fireball = this.physics.add.sprite(x, y, firstFrame('bossFireball'));
-        // The frames point sideways; turned to fall nose first, as the p5 game drew them.
-        fireball.setScale((BOSS.fireballSize * SIZE_SCALE) / fireball.width).setAngle(90).setDepth(DEPTH.objects);
-        fireball.play(ANIMATIONS.bossFireball);
+        setArt(fireball, 'bossFireballBirth');
+        const tail = artEffect(this, x, y, 'bossFireballBirthTail').setDepth(DEPTH.objects);
+        fireball.setData('birthTail', tail);
+        fireball.once(Phaser.GameObjects.Events.DESTROY, () => tail.destroy());
+        fireball.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+            tail.destroy();
+            if (fireball.active) { setArt(fireball, 'bossFireball'); fireball.setDepth(DEPTH.objects); }
+        });
+        fireball.setDepth(DEPTH.boss + 0.02);
+        const size = BOSS.fireballSize * SIZE_SCALE;
+        fireball.body.setSize(size / fireball.scaleX, size / fireball.scaleY);
+        fireball.body.setOffset(fireball.displayOriginX - size / fireball.scaleX / 2, fireball.displayOriginY - size / fireball.scaleY / 2);
         this.bossFireballs.add(fireball);
+        fireball.body.updateFromGameObject();
         fireball.setVelocityY(speed);
     }
 
@@ -921,10 +980,27 @@ export class GameScene extends Phaser.Scene {
         if (this.ending || !fireball.active) {
             return;
         }
-        explode(this, 'fireball', fireball.x, fireball.y, fireball.displayWidth, fireball.displayHeight).setDepth(DEPTH.effects);
+        const { x, y, width, height } = fireball.body as Phaser.Physics.Arcade.Body;
+        this.burstOnMimic('fireball', { x, y, width, height });
         playSound(this, 'explode');
         fireball.destroy();
         this.apply(this.run.burn(), false);
+    }
+
+    private burstOnMimic(kind: 'bomb' | 'fireball', hazard: Rect): void {
+        const { x, y } = this.mimicImpactPoint(hazard);
+        hazardBurst(this, kind, x, y).setDepth(DEPTH.effects);
+    }
+
+    private mimicImpactPoint(hazard: Rect): { x: number; y: number } {
+        const chest = this.mimic.rect();
+        const paint = this.mimic.visualRect();
+        // Arcade overlaps can run before the latest body position is drawn.
+        return hazardImpactPoint(hazard, chest, {
+            ...paint,
+            x: paint.x + this.mimic.centerX - this.mimic.sprite.x,
+            y: paint.y + chest.y + chest.height - this.mimic.sprite.y,
+        });
     }
 
     /** A Shadow Bolt struck the boss at (x, y). The last hit wins the fight: points, the death cue, then the next floor. */
@@ -1034,6 +1110,7 @@ export class GameScene extends Phaser.Scene {
                 reach: MIMIC.runSpeed * RUN_SCALE * this.run.growth.speed * (35 / 60),
             }),
             hit: () => this.apply(this.run.judge(), false),
+            impactPoint: hazard => this.mimicImpactPoint(hazard),
             changed: (view) => {
                 if (view.phase === 'ending' && this.judgment?.phase !== 'ending') {
                     this.speak('dungeonRelents');
@@ -1073,7 +1150,7 @@ export class GameScene extends Phaser.Scene {
         let events: RunEvent[] = [];
         if (object.def.bolt === 'detonate' && isHazard(kind)) {
             events = this.run.shootHazard(kind);
-            explode(this, kind, object.x, object.y, object.displayWidth, object.displayHeight).setDepth(DEPTH.effects);
+            explode(this, kind, object.x, kind === 'bomb' ? object.visualCentreY : object.y, object.body.width, object.body.height).setDepth(DEPTH.effects);
             playSound(this, 'explode');
             shake(this.cameras.main, SHAKE.bombShot);
             this.hitStop(HIT_STOP_MS.bombShot);
@@ -1126,6 +1203,7 @@ export class GameScene extends Phaser.Scene {
                     playSound(this, 'playerLevelUp');
                     break;
                 case 'lifeLost':
+                    this.mimic.hurt(this.playClock);
                     playSound(this, 'loseLife');
                     // A hazard has already shaken harder; a creature let go gets a lighter one.
                     shake(this.cameras.main, SHAKE.heartLost);
@@ -1285,6 +1363,7 @@ export class GameScene extends Phaser.Scene {
             return;
         }
         this.ending = true;
+        this.mimic.die(this.playClock);
         showCursor(this, true);
         // Anything earned with the last life still counts (and its points reach the score).
         this.checkAchievements(false);

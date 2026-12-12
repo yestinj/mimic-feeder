@@ -1,0 +1,494 @@
+{
+    "date": "2026-12-07",
+    "sourceMain": "8ccea2f",
+    "runtimeClips": 84,
+    "runtimeFrames": 1827,
+    "maximumAtlasDimension": 2046,
+    "compressedAtlasBytes": 18949566,
+    "rawAtlasRgbaBytesEstimate": 236021688,
+    "edgeClippedFramesAboveAlpha16": 0,
+    "catLandingLowestOccupiedRowRange": [
+        86.66666666666674,
+        86.66666666666674
+    ],
+    "catLandingFramesChecked": 12,
+    "checks": [
+        "npm run check passed: lint, strict typecheck, 125 unit tests, production build, full Playwright playtest",
+        "New runtime-art regression failed against the pre-integration build before passing with integration",
+        "Both human variants preserve their original logical collision geometry",
+        "Exact mimic frame stays held while paused",
+        "Atlas page retry and missing atlas JSON failure/reload paths pass",
+        "Ten floor captures and separate boss flight/death captures complete without page or console errors",
+        "Painted staff and diamond tips align to their retained contact edge with unchanged logical dimensions",
+        "Review: existing airborne bolts immediately follow reduced motion toggled through Settings, without advancing paused play time",
+        "Review: painted bite holds closed during the logical lid snap; open-mouth fixture fails the same regression",
+        "Review: side-impact droplet tests cover world-floor registration, high impacts, growth and cleanup",
+        "Review: ground and airborne side-hit captures show contact-rooted fans and no floating landing marks; both keep the original life-loss outcome",
+        "Human/elf follow-up: both elf variants retain their original shared collision dimensions; all four revised costumes render, pause and are grabbed/eaten"
+    ],
+    "reviewCaptures": "playtest-output/art-review/ (not committed)",
+    "scope": "Local implementation; no deployment, push or PR",
+    "legacyArtFilesVerifiedByteIdentical": 189,
+    "finalCheck": "Latest cat revision: npm test passed (130 unit tests), corrected assets rebuilt, cat-only gameplay smoke and exported-motion capture passed. Full playtest remains pending before the artwork PR.",
+    "uniqueRuntimeFrames": 1676,
+    "performanceReview": {
+        "baselineRawAtlasRgbaBytesEstimate": 235635064,
+        "baselineCompressedAtlasBytes": 18283154,
+        "removedRedundantRepresentativeStillLoads": 84,
+        "identicalFramesSharingAtlasRects": 227,
+        "warmProfileScenarios": [
+            "idle: 4 seconds",
+            "four two-target tentacle activations: about 12.5 seconds",
+            "boss flight and firing: 4 seconds"
+        ],
+        "measurementScope": "Local headless Chromium samples, not a device-wide FPS or GPU-memory guarantee",
+        "warmProfileMedianFrameMs": 16.7,
+        "sustainedLagReproduced": false,
+        "review": "reviews/art-integration-review-2026-12-06.md",
+        "finalWarmProfile": [
+            {
+                "scenario": "idle",
+                "durationMs": 4018,
+                "frames": 241,
+                "medianMs": 16.7,
+                "p95Ms": 16.7,
+                "maxMs": 116.7,
+                "intervalsOver25Ms": 1,
+                "longTasks": 0
+            },
+            {
+                "scenario": "tentacles",
+                "durationMs": 12492,
+                "frames": 751,
+                "medianMs": 16.7,
+                "p95Ms": 16.7,
+                "maxMs": 16.8,
+                "intervalsOver25Ms": 0,
+                "longTasks": 0
+            },
+            {
+                "scenario": "boss",
+                "durationMs": 4015,
+                "frames": 242,
+                "medianMs": 16.7,
+                "p95Ms": 16.7,
+                "maxMs": 33.4,
+                "intervalsOver25Ms": 1,
+                "longTasks": 0
+            }
+        ]
+    },
+    "humanoidReadability": {
+        "source": "unused-assets/mimic-art-pass/humanoid-readability/",
+        "runtimeClipsReplaced": 8,
+        "bossClearClipsUpdated": 4,
+        "animationFps": 30,
+        "waistDrift": 0,
+        "edgeClippedFramesAboveAlpha16": 0,
+        "loopContinuity": "all four variants and both poses agree to numeric precision at one complete period",
+        "collisionGeometry": "existing human and elf footprints unchanged",
+        "validation": "npm run check passed; all four variants captured in the actual game and grabbed/eaten without page errors",
+        "warmProfile": {
+            "scenarios": [
+                {
+                    "scenario": "idle",
+                    "durationMs": 4017,
+                    "medianFrameMs": 16.7,
+                    "p95FrameMs": 16.8,
+                    "maxFrameMs": 116.7,
+                    "intervalsOver25Ms": 1,
+                    "longTasks": 0
+                },
+                {
+                    "scenario": "tentacles",
+                    "durationMs": 12480,
+                    "medianFrameMs": 16.7,
+                    "p95FrameMs": 16.7,
+                    "maxFrameMs": 33.3,
+                    "intervalsOver25Ms": 1,
+                    "longTasks": 0
+                },
+                {
+                    "scenario": "boss",
+                    "durationMs": 4014,
+                    "medianFrameMs": 16.7,
+                    "p95FrameMs": 16.7,
+                    "maxFrameMs": 33.4,
+                    "intervalsOver25Ms": 1,
+                    "longTasks": 0
+                }
+            ],
+            "tentacleTargets": "alternating male/female humans and elves, four two-target activations",
+            "errors": [],
+            "scope": "Short local headless Chromium sample; not a performance guarantee across devices"
+        },
+        "visualScaleTrial": {
+            "human": 1.23,
+            "elf": 1.05
+        }
+    },
+    "edgeAndMouthFollowup": {
+        "edgeCases": "both normal spawn extremes for all 14 falling object kinds, sampled through complete cycles",
+        "before": "2991 clipped samples in the initial focused run; rising catch had no visibly open pre-catch or post-snap frames",
+        "after": "Zero clipped samples; visible opening before and after the rising catch, a correct closed snap, full tentacle hold and larger artwork pass",
+        "visualOnlyLeadMs": 80,
+        "humanElfVisualScale": {
+            "human": 1.15,
+            "elf": 1.05
+        },
+        "collisionGeometry": "unchanged",
+        "validation": "Full npm run check passed: lint, typecheck, 124 unit tests, build and production-header playtest; additional full-pull regression passed"
+    },
+    "cameraEdgeFollowup": {
+        "cause": "Camera shake could translate otherwise in-bounds art about 7 design pixels past the previous 4-pixel gutter",
+        "spawnGutterDesignPixels": 12,
+        "test": "Both signs of maximum gameplay camera shake, all falling object kinds and both human/elf genders through full animation cycles",
+        "baseline": "Focused viewport regression failed with 2400 clipped samples",
+        "elfVisualScale": 1.05,
+        "humanVisualScale": 1.15,
+        "validation": "npm run check passed: lint, strict typecheck, 124 unit tests, build and full production-header playtest",
+        "edgeSamples": 12427,
+        "clippedSamples": 0,
+        "cameraOffsets": {
+            "min": -7.031236171722412,
+            "max": 7.031236171722412
+        },
+        "humanPaintToBodyHeightRatio": 1.1535802469135796,
+        "elfPaintToBodyHeightRatio": 1.0581691125087347,
+        "maximumElfToHumanPaintHeightRatio": 1.0756402620607513
+    },
+    "renderedPixelAndMotionFollowup": {
+        "date": "2026-12-07",
+        "reportedNaturalGoblinCase": "Not reproduced in a freshly loaded build; original cause remains unconfirmed",
+        "continuousGuard": "Enforce painted 12-design-pixel gutter each update for ordinary falling objects; grabbed, magnetized and flying objects keep their movement",
+        "negativeControl": "A deliberately half-offscreen goblin is detected; regression fails with guard disabled and passes with guard restored",
+        "viewports": [
+            [
+                1280,
+                720
+            ],
+            [
+                900,
+                900
+            ],
+            [
+                720,
+                1000
+            ]
+        ],
+        "additionalDisplayDensity": 2,
+        "motion": "All four falling clips advance; increased human limb movement and elf cloak movement with original periods and waist registration",
+        "sourceProof": "unused-assets/mimic-art-pass/humanoid-readability/motion-v2.mp4",
+        "validation": "npm run check passed: lint, strict typecheck, 124 unit tests, build and complete production-header Playwright playtest",
+        "actualPixelEdgeCases": 56,
+        "clippedActualPixelCases": 0,
+        "defaultMotionFramesAdvance": true,
+        "silhouetteMovementPixelsAt1280Width": [
+            {
+                "kind": "human",
+                "variant": "male",
+                "pixels": 6
+            },
+            {
+                "kind": "human",
+                "variant": "female",
+                "pixels": 6.324555320336759
+            },
+            {
+                "kind": "elf",
+                "variant": "male",
+                "pixels": 5.385164807134504
+            },
+            {
+                "kind": "elf",
+                "variant": "female",
+                "pixels": 5
+            }
+        ],
+        "originalHumanSilhouetteMovementPixels": 1,
+        "originalMotionFailsNewPixelAssertion": true,
+        "waistDrift": 0,
+        "loopJoinErrorBelow": 1e-07,
+        "clippedExportFramesAboveAlpha16": 0,
+        "collisionGeometry": "Unchanged"
+    },
+    "elfMotionHumanSizeAdjustment": {
+        "date": "2026-12-07",
+        "humanScale": 1.23,
+        "previousHumanScale": 1.15,
+        "humanSizeIncreasePercent": 6.956521739130439,
+        "elfScale": 1.05,
+        "humanMotion": "Accepted rig amplitudes and cycle periods retained",
+        "elfMotion": "Stronger arm, leg and cloak movement; original cycle periods retained",
+        "humanPaintToBodyHeightRatio": 1.2253784219001609,
+        "elfPaintToBodyHeightRatio": 1.051907756813417,
+        "maximumElfToHumanPaintHeightRatio": 1.0361648444070652,
+        "actualSilhouetteMovementPixelsAt1280Width": [
+            {
+                "kind": "human",
+                "variant": "male",
+                "pixels": 7.211102550927978
+            },
+            {
+                "kind": "human",
+                "variant": "female",
+                "pixels": 6.708203932499369
+            },
+            {
+                "kind": "elf",
+                "variant": "male",
+                "pixels": 9.848857801796104
+            },
+            {
+                "kind": "elf",
+                "variant": "female",
+                "pixels": 8.54400374531753
+            }
+        ],
+        "actualPixelEdgeCases": 56,
+        "clippedActualPixelCases": 0,
+        "sourceProof": "unused-assets/mimic-art-pass/humanoid-readability/motion-v3.mp4",
+        "runtimeCaptures": "unused-assets/mimic-art-pass/humanoid-readability/*-v5.*",
+        "baseline": "New size regression failed against the preceding build; previous elf silhouette motion of 5 to 5.4 pixels also fails the stronger 8-pixel motion criterion",
+        "validation": "npm test, focused art-feedback playtest, offline loop joins, waist registration and frame-edge checks passed",
+        "collisionGeometry": "Unchanged"
+    },
+    "bombSizeAdjustment": {
+        "date": "2026-12-07",
+        "displayScale": 0.85,
+        "sizeReductionPercent": 15,
+        "contactFootprint": [
+            77.625,
+            86.0625
+        ],
+        "maximumPaintToBodyWidthRatio": 0.9928073000536768,
+        "maximumPaintedBaseContactOffset": 1.4210854715202004e-14,
+        "previousMaximumPaintToBodyWidthRatio": 1.1680085882984443,
+        "baseline": "New visual-size regression fails against the previous build",
+        "animation": "Selected casing, turn and lit fuse frames retained",
+        "explosion": "Selected world size and timing retained",
+        "captures": "playtest-output/bomb-size/ (not committed)",
+        "validation": "npm test and focused production-header art-feedback playtest passed; four rendered animation frames and gameplay capture inspected"
+    },
+    "pickupSizeFollowup": {
+        "date": "2026-12-07",
+        "displayScales": {
+            "bomb": 0.765,
+            "diamond": 0.8,
+            "potion": 0.8
+        },
+        "reductionsFromPreviousPreviewPercent": {
+            "bomb": 10,
+            "diamond": 20,
+            "potion": 20
+        },
+        "floorBreakDisplayScales": {
+            "diamond": 0.8,
+            "potion": 0.8
+        },
+        "maximumPaintedRatios": {
+            "bombWidthToBody": 0.8935265700483094,
+            "diamondWidthToBody": 1.3328253968253967,
+            "potionHeightToBody": 1.1298765432098772
+        },
+        "baseline": {
+            "bombWidthRatio": 0.9928073000536768,
+            "diamondWidthRatio": 1.666031746031746,
+            "potionHeightRatio": 1.4123456790123463,
+            "previousBombFails": true,
+            "previousDiamondFails": true,
+            "previousPotionFails": true
+        },
+        "contactGeometry": "Original dimensions retained; painted base remains registered to the contact edge",
+        "captures": "playtest-output/pickup-size/ (not committed)",
+        "validation": "npm test and focused production-header art-feedback playtest passed; gameplay and all three floor effects captured and inspected"
+    },
+    "crownDiamondSizeAdjustment": {
+        "date": "2026-12-07",
+        "displayScales": {
+            "crown": 0.85,
+            "diamond": 0.72
+        },
+        "reductionsFromPreviousPreviewPercent": {
+            "crown": 15,
+            "diamond": 10
+        },
+        "floorEffects": "Match the falling artwork scales",
+        "captures": "playtest-output/crown-diamond-size/ (not committed)",
+        "sizeBaseline": {
+            "crownWidthRatio": 1.4432921810699588,
+            "diamondWidthRatio": 1.3328253968253967,
+            "previousCrownFails": true,
+            "previousDiamondFails": true
+        },
+        "edgeAlignmentBaselineFailures": 110,
+        "edgeAlignmentCorrection": "Ignore rounding-sized shifts; translate sprite and body horizontally without resetting custom contact offsets or vertical frame motion",
+        "validation": "npm run check passed: lint, strict typecheck, 124 unit tests, build and complete production-header Playwright playtest; game and floor captures inspected",
+        "maximumPaintedWidthRatios": {
+            "crown": 1.226798353909465,
+            "diamond": 1.1995428571428572
+        },
+        "edgeAlignmentFailuresAfter": 0,
+        "correctedTreasureEdgeCases": [
+            {
+                "kind": "crown",
+                "side": "left",
+                "leadingOffset": 0
+            },
+            {
+                "kind": "crown",
+                "side": "right",
+                "leadingOffset": 0
+            },
+            {
+                "kind": "diamond",
+                "side": "left",
+                "leadingOffset": 1.1368683772161603e-13
+            },
+            {
+                "kind": "diamond",
+                "side": "right",
+                "leadingOffset": 1.1368683772161603e-13
+            }
+        ]
+    },
+    "bossPresentation": {
+        "date": "2026-12-07",
+        "artScale": 0.9,
+        "referenceCentreY": 90,
+        "designCentreY": 126.5625,
+        "headline": "The Flying Demon",
+        "bannerCentreY": 360,
+        "before": {
+            "paintedTopMinimum": 87.625,
+            "paintedBottomMaximum": 292.625,
+            "wingspanMaximum": 359,
+            "cardGapMinimum": -65.39211910963058,
+            "cameraZoomMaximum": 1.06,
+            "headlineLines": [
+                "BOSS FIGHT",
+                "The Flying Demon"
+            ]
+        },
+        "after": {
+            "paintedTopMinimum": 78.8625,
+            "paintedBottomMaximum": 263.36249999999995,
+            "wingspanMaximum": 323.0999999999999,
+            "cardGapMinimum": 18.043041062355087,
+            "cameraZoomMaximum": 1,
+            "headlineLines": [
+                "The Flying Demon"
+            ]
+        },
+        "combatFootprint": {
+            "width": 168.75,
+            "height": 186.2617924528302
+        },
+        "chargeAndProjectile": "Selected world sizes and cadence retained; origin follows resized hands",
+        "hud": "Fade under actual painted wings/body",
+        "captures": "playtest-output/boss-presentation/ (not committed)",
+        "baseline": "New headline/staging regression failed against the previous build",
+        "validation": "npm run check passed: lint, strict typecheck, 124 unit tests, build and complete production-header Playwright playtest"
+    },
+    "bossSizeAndFlinchFollowup": {
+        "date": "2026-12-07",
+        "artScale": 0.765,
+        "reductionFromPrevious": 0.15,
+        "referenceCentreY": 90,
+        "paintedTopMinimum": 86.0175,
+        "paintedBottomMaximum": 242.84250000000003,
+        "wingspanMaximum": 274.635,
+        "cardGapMinimum": 38.56304106235501,
+        "cameraZoom": 1,
+        "combatFootprintRetained": true,
+        "flinchSource": {
+            "branch": "claude/balance-levelling",
+            "commit": "eb64410ff037fcf2a32ef7d524aa7f4d433a741f",
+            "scope": "Boss rule, unit test and adapted runtime only"
+        },
+        "steadyAfterRecoveryMs": 1500,
+        "damageStillAppliesDuringFlinchAndRecovery": true,
+        "integration": {
+            "initialHealth": 10,
+            "healthAfterTwoHits": 8,
+            "phaseAfterRecovery": "flying",
+            "healthAfterSteadyHit": 7,
+            "phaseAfterSteadyHit": "flying",
+            "movementDuringSteadyInterval": 101.25
+        },
+        "normalInputReproduction": {
+            "before": "Repeated normal Shadow Bolt presses held the boss in its hit phase until death",
+            "afterBoltsCast": 22,
+            "afterPhase": "flying",
+            "afterHealth": 6,
+            "errors": []
+        },
+        "regressionBaselines": "New size and flinch integration checks failed against the preceding implementations",
+        "captures": "playtest-output/boss-presentation/ (not committed)",
+        "previewParameters": "art labels are ignored; reload a clean URL. Optional test&floor=2 is unsaved practice mode",
+        "validation": "npm run check passed: lint, strict typecheck, 125 unit tests, build and complete production-header Playwright playtest"
+    },
+    "integratedMain": "6327879d443b6342b1aba939832dcf37b0af4de8",
+    "mainIntegration": {
+        "date": "2026-12-07",
+        "artworkCheckpoint": "02a2f9a",
+        "mergedMain": "6327879d443b6342b1aba939832dcf37b0af4de8",
+        "balancePr": 46,
+        "bossRule": "BossFlinch and its unit test match main exactly; replacement art recovers after the existing hit duration",
+        "rulesPreservedFromMain": [
+            "levelling",
+            "growth limits",
+            "difficulty",
+            "hazard placement",
+            "achievement goals",
+            "boss flinch"
+        ],
+        "artworkFilesChangedByIntegration": 0,
+        "unitTestsPassed": 130,
+        "checks": [
+            "npm test",
+            "npm run playtest -- --boss-presentation",
+            "Targeted cat/ability-bar overlap and rescue smoke"
+        ],
+        "catHud": {
+            "beforeFaded": false,
+            "duringFaded": true,
+            "afterFaded": false,
+            "rescued": 1,
+            "errors": []
+        },
+        "fullPlaytestAfterMerge": "Not run; required before opening the artwork PR",
+        "scope": "Local checkpoint and branch integration; no push, artwork PR or production deployment"
+    },
+    "catSilhouetteFollowup": {
+        "date": "2026-12-07",
+        "source": "cat/readability-v3/",
+        "clips": [
+            "cat-fall",
+            "cat-land",
+            "cat-wait",
+            "dissolve-cat"
+        ],
+        "frameCountsRetained": true,
+        "edgeClippedFrames": 0,
+        "contactFootprint": [
+            52.734375,
+            61.171875
+        ],
+        "gameplaySamples": 525,
+        "observedClips": [
+            "cat-fall",
+            "cat-land",
+            "cat-wait"
+        ],
+        "pauseFrameHeld": true,
+        "firstRescueWaitMs": 3016.5399999999963,
+        "lastRescueWaitMs": 2999.8899999999967,
+        "maximumGroundContactOffset": 0.08072916666674246,
+        "browserErrors": [],
+        "validation": "npm test passed (130 unit tests); corrected assets rebuilt; cat-only gameplay and exported-motion captures passed",
+        "captures": "playtest-output/cat-v3/ (not committed)",
+        "review": "Accepted shape and integrated motion",
+        "landingFramesObserved": 12
+    }
+}

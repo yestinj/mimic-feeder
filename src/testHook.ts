@@ -19,6 +19,23 @@ export interface GameView {
     readonly level: number;
     readonly playTimeMs: number;
     readonly mimicX: number;
+    /** Runtime art registration, exposed without reaching into Phaser state. */
+    readonly art: {
+        readonly pickupIcons: { readonly staff: boolean; readonly magnetism: boolean };
+        readonly mimicClip: string;
+        readonly mimicFrame: string;
+        readonly mimicPaintHeight: number;
+        readonly mimicClosedHeight: number;
+        readonly mimicBody: { readonly width: number; readonly height: number };
+        readonly mimicVelocityY: number;
+        readonly mimicOnGround: boolean;
+        /** Actual horizontal camera translation, including screen shake. */
+        readonly cameraOffsetX: number;
+        readonly cameraZoom: number;
+        readonly bolts: readonly { readonly frame: string; readonly animationPaused: boolean }[];
+        readonly backgroundSize: readonly [number, number];
+        readonly objects: readonly { readonly kind: string; readonly clip: string; readonly frame: string; readonly animationPaused: boolean; readonly x: number; readonly y: number; readonly width: number; readonly height: number; readonly leadingOffset: number; readonly paint: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } }[];
+    };
     readonly objects: number;
     /** Abilities unlocked so far. */
     readonly abilities: readonly string[];
@@ -30,9 +47,14 @@ export interface GameView {
     readonly flyingDragons: number;
     /** Cats on the floor, waiting to be rescued. */
     readonly waitingCats: number;
-    readonly boss: { readonly health: number; readonly max: number; readonly phase: string } | null;
+    readonly boss: { readonly health: number; readonly max: number; readonly phase: string; readonly x: number; readonly y: number; readonly width: number; readonly height: number; readonly fireY: number; readonly paint: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } } | null;
     /** The Ninefold Judgment, while it's on. */
-    readonly judgment: { readonly phase: string; readonly gap: number | null } | null;
+    readonly judgment: {
+        readonly phase: string;
+        readonly gap: number | null;
+        readonly mimicPaint: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+        readonly fireballContacts: readonly { readonly x: number; readonly y: number }[];
+    } | null;
     readonly boltsCast: number;
     /** Falling creatures' centres, lowest first (lets a test chase food). */
     readonly food: readonly { readonly x: number; readonly y: number }[];
@@ -71,6 +93,7 @@ export interface GameSnapshot {
         readonly faded: number;
         readonly judgmentSeen: boolean | null;
         readonly barFaded: boolean;
+        readonly boss: { readonly lines: readonly string[]; readonly bounds: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } } | null;
     } | null;
     /** The new-ability card on screen, and whether it accepts its key yet. */
     readonly card: { readonly ability: string; readonly ready: boolean } | null;
@@ -102,6 +125,10 @@ export interface DebugApi {
     grant(ability: string): void;
     /** Drops an object at x (default: above the mimic). */
     spawn(kind: string, x?: number): void;
+    /** Uses the normal placement path with its random position fixed to an edge. */
+    spawnAtEdge(kind: string, side: 'left' | 'right', inset?: number): void;
+    /** Isolates one rendered frame on black, at a normal spawn edge, for pixel checks. */
+    probeObject(kind: string, side: 'left' | 'right', frame: string, options?: { x?: number; running?: boolean }): void;
     /** Stops (and clears) or restarts the normal spawns, so a test controls what falls. */
     setSpawning(on: boolean): void;
     /** Jumps to the next boss fight (Zone 5 of the next even floor). */

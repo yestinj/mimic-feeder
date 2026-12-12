@@ -1,14 +1,13 @@
 import * as Phaser from 'phaser';
-import { TEXTURES, backgroundKey } from '../assets';
+import { backgroundKey } from '../assets';
 
 /**
  * Draws one of each kind of object the game first uses mid-play (tentacle
- * chains, cooldown sweeps, blurred backdrops), almost invisibly, for a moment
+ * ribbons, cooldown sweeps, blurred backdrops), almost invisibly, for a moment
  * on the title screen. Phaser prepares some renderers on first use, and doing
  * that here keeps any one-off cost out of a run.
  */
 export function warmUpRenderers(scene: Phaser.Scene): void {
-    const chain = scene.add.tileSprite(0, 0, 34, 64, TEXTURES.chain);
     const shapes = scene.add.graphics();
     shapes.fillStyle(0x000000, 1);
     shapes.beginPath();
@@ -20,7 +19,7 @@ export function warmUpRenderers(scene: Phaser.Scene): void {
     blurred.enableFilters();
     blurred.filters?.internal.addBlur(1, 2, 2, 1);
 
-    const objects = [chain, shapes, blurred];
+    const objects = [shapes, blurred];
     objects.forEach((object) => object.setAlpha(0.01).setDepth(-1000));
     scene.time.delayedCall(200, () => objects.forEach((object) => object.destroy()));
 }

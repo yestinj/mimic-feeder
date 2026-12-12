@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
-import { ANIMATIONS, firstFrame } from '../assets';
+import { firstFrame } from '../assets';
+import { setArt } from '../art';
 import { SIZE_SCALE } from '../config';
 
 /** Bolt size and speed from the p5 game: 50 px, rising at 7 px per frame. */
@@ -17,11 +18,12 @@ export class ShadowBolts {
     /** Fires a bolt straight up from (x, y). */
     fire(x: number, y: number): void {
         const bolt = this.scene.physics.add.sprite(x, y, firstFrame('shadowBolt'));
-        // The frames point right; turned to fly upwards. The hitbox is a square, as in the p5 game.
-        bolt.setScale(BOLT_SIZE / bolt.width).setAngle(-90).setDepth(this.depth);
-        bolt.body.setSize(bolt.width, bolt.width, true);
-        bolt.play(ANIMATIONS.shadowBolt);
+        setArt(bolt, 'shadowBolt');
+        bolt.setDepth(this.depth);
+        bolt.body.setSize(BOLT_SIZE / bolt.scaleX, BOLT_SIZE / bolt.scaleY);
+        bolt.body.setOffset(bolt.displayOriginX - BOLT_SIZE / bolt.scaleX / 2, bolt.displayOriginY - BOLT_SIZE / bolt.scaleY / 2);
         this.group.add(bolt);
+        bolt.body.updateFromGameObject();
         bolt.setVelocityY(-BOLT_SPEED);
     }
 

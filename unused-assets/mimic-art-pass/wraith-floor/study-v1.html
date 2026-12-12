@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wraith floor impact — crumple and unravel</title>
+<style>
+    html,body{margin:0;background:#171617;color:#f2e7d0;font:15px/1.5 sans-serif}main{max-width:1280px;margin:20px auto;padding:0 16px}
+    h1{font-size:21px;margin:0 0 6px}p{color:#c7cbd1;margin:8px 0 12px}nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
+    button{padding:8px 14px;background:#352c29;color:#f0e7d3;border:1px solid #927a5c;border-radius:6px;cursor:pointer;font:inherit}
+    button[aria-pressed="true"]{background:#594536;border-color:#d8ba84}canvas{display:block;width:100%;height:auto}
+</style>
+<main>
+    <h1>Wraith floor impact — crumple and unravel</h1>
+    <p>The shroud compresses toward the floor, then unravels into torn grey wisps. A final brief cyan eye flicker stays with the crumpling hood.</p>
+    <canvas id="concept" width="1280" height="400" aria-label="Enlarged wraith impact and current-versus-proposed effects at design size"></canvas>
+    <nav><button id="game" aria-pressed="true">Game scale</button><button id="detail" aria-pressed="false">2× detail</button>
+        <button id="new" aria-pressed="true">Proposed effect</button><button id="old" aria-pressed="false">Current effect</button>
+        <button id="pause">Pause</button><label><input id="guides" type="checkbox"> Show contact guide</label></nav>
+    <canvas id="motion" width="1280" height="720" aria-label="Wraith falling to the floor and dissolving beside the approved mimic"></canvas>
+    <p>Floor 1 Zone 3 · 185.625 design pixels/second · illustrative mimic XP Level 1. Both comparisons use the approved wraith artwork to isolate the effect change.</p>
+    <p>Current wraith contact reference: 127.97 × 110.25 pixels. The falling pose fits inside it; the painted lower edge meets the floor at the existing contact time. All remnants clear within 800 ms.</p>
+    <p>The 2× view enlarges the whole scene uniformly. Floor contact only; standalone art proof with no gameplay, runtime asset or life-loss changes.</p>
+</main>
+<script src="./layout-v1.js"></script><script src="./wraith-floor-motion-v1.js"></script>
+<script>
+    const images={},paths={background:'../../legacy-art/backgrounds/upper-dungeon.webp',closed:'../frames/frame0000.png',wraith:'../wraith/frames/falling-a.png',ribbon:'./components-v1/ribbon.png',hook:'./components-v1/hook.png',scrap:'./components-v1/scrap.png',fleck:'./components-v1/fleck.png'};
+    for(let i=0;i<8;i++)paths['old'+i]='../../legacy-art/humanoid_splat_ground/frame'+String(i).padStart(4,'0')+'.png';
+    const canvas=document.querySelector('#motion'),ctx=canvas.getContext('2d'),board=document.querySelector('#concept').getContext('2d');
+    const world=document.createElement('canvas');world.width=1920;world.height=1080;const wc=world.getContext('2d'),L=window.wraithFloorLayout;
+    const [bodyWidth,bodyHeight]=L.bodySize,mimicWidth=158.625,mimicHeight=119.25,mimicScale=Math.min(mimicWidth/370,mimicHeight/300);
+    let art,mode='game',effect='new',lastMs=0,paused=false,previous=null,elapsed=0;
+    function snapshot(ms){const t=((ms%L.loopMs)+L.loopMs)%L.loopMs,age=t-L.hitAtMs;return{ms:t,age,bottomY:L.groundY+Math.min(age,0)/1000*L.fallSpeed,hitAt:L.hitAtMs,bodyWidth,bodyHeight,fallSpeed:L.fallSpeed,...art.stateAt(age)};}
+    function oldSplat(c,x,y,age,scale=1){if(age<0||age>=800)return;const frame=images['old'+Math.min(7,Math.floor(age/100))],size=bodyWidth*1.5*scale;c.drawImage(frame,x-size/2,y-size/2,size,size);}
+    function sample(c,x,y,s,scale,useOld=false){const bottom=y+Math.min(s.age,0)/1000*L.fallSpeed*scale;if(useOld&&s.age>=0)oldSplat(c,x,y,s.age,scale);else art.draw(c,x,bottom,s.ms,s.age,scale);}
+    function concept(s){
+        board.fillStyle='#211e1b';board.fillRect(0,0,1280,400);board.fillStyle='#f1e5d0';board.font='22px sans-serif';
+        board.fillText('Wraith impact — enlarged 2.2×',26,38);board.fillText('Current · design size',525,38);board.fillText('Proposed · design size',920,38);
+        for(const[x,y,half]of[[235,315,205],[655,270,155],[1055,270,155]]){board.strokeStyle='#75685d';board.lineWidth=2;board.beginPath();board.moveTo(x-half,y);board.lineTo(x+half,y);board.stroke();}
+        board.save();board.beginPath();board.rect(20,65,430,280);board.clip();sample(board,235,315,s,2.2);board.restore();
+        board.save();board.beginPath();board.rect(500,65,760,305);board.clip();sample(board,655,270,s,1,true);sample(board,1055,270,s,1);board.restore();
+        board.fillStyle='#c7c3bf';board.font='17px sans-serif';board.fillText('Crumple → eye flicker → torn wisps',26,376);board.fillText('Same creature, size and 800 ms window',525,376);
+    }
+    function draw(ms){lastMs=ms;const s=snapshot(ms),f=Math.max(1920/images.background.width,1080/images.background.height);
+        wc.clearRect(0,0,1920,1080);wc.drawImage(images.background,(1920-images.background.width*f)/2,1080-images.background.height*f,images.background.width*f,images.background.height*f);
+        wc.drawImage(images.closed,1060-224*mimicScale,L.groundY-420*mimicScale,448*mimicScale,448*mimicScale);
+        sample(wc,760,L.groundY,s,1,effect==='old');
+        if(document.querySelector('#guides').checked){
+            wc.save();wc.strokeStyle='#f2d598';wc.lineWidth=2;wc.setLineDash([7,5]);wc.strokeRect(1060-mimicWidth/2,L.groundY-mimicHeight,mimicWidth,mimicHeight);
+            if(s.age<0)wc.strokeRect(760-bodyWidth/2,s.bottomY-bodyHeight,bodyWidth,bodyHeight);
+            wc.beginPath();wc.moveTo(760-bodyWidth*.75,L.groundY);wc.lineTo(760+bodyWidth*.75,L.groundY);wc.stroke();wc.restore();
+        }
+        if(mode==='detail')ctx.drawImage(world,480,540,960,540,0,0,1280,720);else ctx.drawImage(world,0,0,1280,720);
+        ctx.fillStyle='#f2e7d0';ctx.font='21px sans-serif';ctx.fillText((mode==='detail'?'2× detail':'Game scale')+' · '+(effect==='new'?'Proposed':'Current')+' wraith floor impact',24,34);
+        concept(s);window.lastProofState={...s,mode,effect};
+    }
+    function choose(group,value){if(group==='view')mode=value;else effect=value;for(const id of group==='view'?['game','detail']:['new','old'])document.querySelector('#'+id).setAttribute('aria-pressed',String(id===value));draw(lastMs);}
+    for(const id of ['game','detail'])document.querySelector('#'+id).onclick=()=>choose('view',id);
+    for(const id of ['new','old'])document.querySelector('#'+id).onclick=()=>choose('effect',id);
+    document.querySelector('#pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'Play':'Pause';};document.querySelector('#guides').onchange=()=>draw(lastMs);
+    Promise.all(Object.entries(paths).map(([key,path])=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>{images[key]=image;resolve();};image.onerror=()=>reject(new Error('Could not load '+path));image.src=path;}))).then(()=>{
+        art=window.createWraithFloor(images,L);window.drawWraithFloorProof=draw;window.wraithFloorSnapshot=snapshot;window.wraithFloorArt=art;window.previewReady=true;
+        function tick(now){const dt=previous===null?0:now-previous;previous=now;if(!paused&&!window.captureMode){elapsed+=dt;draw(elapsed);}requestAnimationFrame(tick);}draw(0);requestAnimationFrame(tick);
+    }).catch(error=>{document.body.textContent=error.message;throw error;});
+</script>
+</html>

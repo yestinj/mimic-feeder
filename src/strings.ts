@@ -65,8 +65,6 @@ export const STRINGS = {
         /** Every 50 humans eaten bring a heart: the total so far. */
         extraLifeDetail: (humans: string) => `${humans} humans eaten`,
         press: 'Press',
-        /** Above the boss's name as it arrives. */
-        bossFight: 'Boss fight',
         bossDefeated: 'Boss defeated!',
         tentaclesGrow: 'Another tentacle!',
         tentaclesGrowDetail: (reach: number) => `Your Tentacles grab up to ${reach} creatures`,
@@ -337,7 +335,7 @@ export const STRINGS = {
         abilities: {
             dash: { text: 'A burst of speed to either side. Double-tap a direction.', hint: '' },
             shadowBolt: { text: 'Fires a bolt straight up. It destroys what it hits and sets off bombs.', hint: 'Lies somewhere in the dungeon.' },
-            tentacles: { text: 'Chains grab the nearest creatures and reel them in. They grab more as you grow.', hint: 'Grows with experience.' },
+            tentacles: { text: 'Tentacles curl around the nearest creatures and reel them in. They grab more as you grow.', hint: 'Grows with experience.' },
             magnetism: { text: 'Pulls in the treasure on screen… and any bombs. Use it with care.', hint: 'Lies deeper in the dungeon.' },
         },
         lockedName: '???',

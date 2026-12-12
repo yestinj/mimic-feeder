@@ -1,21 +1,50 @@
 import * as Phaser from 'phaser';
-import { ANIMATIONS, OBJECT_ANIMATIONS, firstFrame, objectTexture } from '../assets';
+import { artTexture, type ArtClip } from '../art';
+import { ART_CLIPS } from '../artManifest';
 import type { GuideKey } from '../rules/guide';
-import { UI } from './kit';
 
-/** Sprites with a lot of empty space round them, drawn larger to fill their space like the rest. */
-const ZOOM: Partial<Record<GuideKey, number>> = { boss: 1.9, fireball: 1.6 };
-/** The Staff and Magnet sprites are square tiles, which don't sit well on their own: their kit icons stand in. */
-const KIT_PICTURES: Partial<Record<GuideKey, string>> = { staff: UI.iconStaff, magnet: UI.iconMagnetism };
+interface EntryArt {
+    readonly clip: ArtClip;
+    readonly pose?: number;
+    readonly scale?: number;
+    /** Offset toward the main form, as a fraction of the longest dimension. */
+    readonly centre?: readonly [number, number];
+}
+
+/** Stable menu poses, sized together for comparable visible weight. */
+const ENTRY_ART: Record<GuideKey, EntryArt> = {
+    goblin: { clip: 'goblin-fall', scale: 1.03, centre: [0, -0.06] },
+    dwarf: { clip: 'dwarf-fall' },
+    wraith: { clip: 'wraith-fall', scale: 1.13, centre: [-0.04, -0.02] },
+    human: { clip: 'human-portrait', scale: 0.98, centre: [-0.01, 0.03] },
+    elf: { clip: 'elf-portrait', scale: 0.98, centre: [0.02, 0.03] },
+    dragon: { clip: 'dragon-fall', pose: 1, scale: 1.10, centre: [0, -0.09] },
+    cat: { clip: 'cat-wait', scale: 0.97 },
+    crown: { clip: 'crown', scale: 0.99, centre: [0, 0.05] },
+    diamond: { clip: 'diamond', scale: 0.90, centre: [0, -0.07] },
+    bomb: { clip: 'bomb', scale: 0.88, centre: [0.005, 0.065] },
+    fireball: { clip: 'fireball-portrait', scale: 0.85, centre: [0, 0.065] },
+    potion: { clip: 'potion', scale: 0.89, centre: [0, 0.08] },
+    staff: { clip: 'staff-portrait', scale: 0.99, centre: [0, -0.115] },
+    magnet: { clip: 'magnet', scale: 0.85 },
+    boss: { clip: 'bossIdle', pose: 16, scale: 1.07 },
+};
 
 /**
- * A creature, item or the boss as it looks in play (animated, if it moves),
- * centred on (x, y) and fitted to a `size` square. With `silhouette`, a dark
- * shape of it instead (something not met yet).
+ * A still picture fitted to the menu's icon space. Undiscovered entries
+ * use a dark silhouette of the same picture.
  */
 export function addEntrySprite(scene: Phaser.Scene, x: number, y: number, key: GuideKey, size: number, silhouette = false): Phaser.GameObjects.Sprite {
-    const sprite = entrySprite(scene, x, y, key);
-    fitTo(sprite, size * (ZOOM[key] ?? 1));
+    const { clip, pose = 0, scale = 1, centre: [offsetX, offsetY] = [0, 0] } = ENTRY_ART[key];
+    const index = String(Math.min(pose, ART_CLIPS[clip].count - 1));
+    const sprite = scene.add.sprite(x, y, artTexture(clip), index);
+    const frame = sprite.frame;
+    const span = Math.max(frame.width, frame.height);
+    sprite.setDisplayOrigin(
+        frame.x + frame.width / 2 + offsetX * span,
+        frame.y + frame.height / 2 + offsetY * span,
+    );
+    sprite.setScale(size * scale / span);
     if (silhouette) {
         sprite.setTint(0x5c4f44).setTintMode(Phaser.TintModes.FILL);
     }
@@ -26,24 +55,4 @@ export function addEntrySprite(scene: Phaser.Scene, x: number, y: number, key: G
 export function fitTo<T extends Phaser.GameObjects.Image>(image: T, size: number): T {
     image.setScale(Math.min(size / image.width, size / image.height));
     return image;
-}
-
-function entrySprite(scene: Phaser.Scene, x: number, y: number, key: GuideKey): Phaser.GameObjects.Sprite {
-    const kit = KIT_PICTURES[key];
-    if (kit) {
-        return scene.add.sprite(x, y, kit);
-    }
-    if (key === 'boss') {
-        return scene.add.sprite(x, y, firstFrame('bossIdle')).play(ANIMATIONS.bossIdle);
-    }
-    const sprite = scene.add.sprite(x, y, objectTexture(key));
-    const animation = OBJECT_ANIMATIONS[key];
-    if (animation) {
-        sprite.play(ANIMATIONS[animation]);
-    }
-    if (key === 'fireball') {
-        // The fireball frames point sideways; turned to fall nose first, as in play.
-        sprite.setAngle(90);
-    }
-    return sprite;
 }

@@ -2,6 +2,7 @@
 // load from assets/ next to the page (public/assets/, copied into the build as it is).
 import type * as Phaser from 'phaser';
 import { ASSET_BASE } from './config';
+import { artTexture, createArtAnimations, loadArt, type ArtClip } from './art';
 import { FLOORS, floorIndex } from './rules/floors';
 import type { ObjectKind } from './rules/objects';
 import type { MusicTrack } from './rules/progression';
@@ -10,7 +11,6 @@ export const TEXTURES = {
     chestClosed: 'chest-closed',
     chestAjar: 'chest-ajar',
     chestOpen: 'chest-open',
-    chain: 'chain',
     /** The Ninefold Judgment's apparition (loaded in the background). */
     apparition: 'judgment-apparition',
 } as const;
@@ -35,95 +35,24 @@ export function shownBackgroundIndex(textures: Phaser.Textures.TextureManager, f
     return 0;
 }
 
-/** Still images for the falling objects. Animated ones are in OBJECT_ANIMATIONS. */
-const OBJECT_IMAGES: Partial<Record<ObjectKind, string>> = {
-    goblin: 'goblin.png',
-    dwarf: 'dwarf.png',
-    wraith: 'wraith.png',
-    human: 'human.png',
-    elf: 'elf.png',
-    crown: 'crown.png',
-    diamond: 'diamond.png',
-    bomb: 'small_bomb.png',
-    staff: 'staff.png',
-    cat: 'cat.png',
-    dragon: 'dragon.png',
-};
-
-
-/** Frame-by-frame animations. Frame rates match the p5 game (frames held for N of its 60 fps frames). */
-interface Sequence {
-    /** Frame file for frame number i. */
-    readonly file: (i: number) => string;
-    readonly first: number;
-    readonly count: number;
-    readonly frameRate: number;
-    readonly repeat: number;
-}
-
-const pad = (i: number): string => String(i).padStart(4, '0');
-
+/** Existing animation names remain stable for scene callers. */
 const SEQUENCES = {
-    fireball: { file: (i) => `fireball/frame${pad(i)}.png`, first: 0, count: 30, frameRate: 15, repeat: -1 },
-    fireballBurst: { file: (i) => `fireball_burst/frame${pad(i)}.png`, first: 0, count: 16, frameRate: 12, repeat: 0 },
-    bombExplosion: { file: (i) => `bomb_explosion/frame${i}.png`, first: 1, count: 7, frameRate: 12, repeat: 0 },
-    groundSplat: { file: (i) => `humanoid_splat_ground/frame${pad(i)}.png`, first: 0, count: 8, frameRate: 10, repeat: 0 },
-    potion: { file: (i) => `health_potion/frame${pad(i)}.png`, first: 0, count: 16, frameRate: 15, repeat: -1 },
-    magnet: { file: (i) => `magnet/frame${pad(i)}.png`, first: 0, count: 3, frameRate: 7.5, repeat: -1 },
-    shadowBolt: { file: (i) => `shadow_bolt/frame${pad(i)}.png`, first: 0, count: 4, frameRate: 12, repeat: -1 },
-    /** A Shadow Bolt hit: 12 frames over half a second. */
-    boltHit: { file: (i) => `humanoid_splat/frame${pad(i)}.png`, first: 0, count: 12, frameRate: 24, repeat: 0 },
-    bossFly: { file: (i) => `bosses/flying_demon/fly/frame${pad(i)}.png`, first: 0, count: 8, frameRate: 12, repeat: -1 },
-    bossIdle: { file: (i) => `bosses/flying_demon/idle/frame${pad(i)}.png`, first: 0, count: 6, frameRate: 12, repeat: -1 },
-    bossHit: { file: (i) => `bosses/flying_demon/get_hit/frame${pad(i)}.png`, first: 0, count: 7, frameRate: 12, repeat: 0 },
-    bossDie: { file: (i) => `bosses/flying_demon/die/frame${pad(i)}.png`, first: 0, count: 17, frameRate: 60 / 7, repeat: 0 },
-    bossFireball: { file: (i) => `bosses/flying_demon/fireball/PNG/frame${pad(i)}.png`, first: 0, count: 30, frameRate: 20, repeat: -1 },
-} satisfies Record<string, Sequence>;
+    fireball: 'fireball', fireballBurst: 'fireballBurst', bombExplosion: 'bombExplosion', groundSplat: 'groundSplat',
+    potion: 'potion', magnet: 'magnet', shadowBolt: 'shadowBolt', boltHit: 'boltHit',
+    bossFly: 'bossBody', bossIdle: 'bossIdle', bossHit: 'bossHit', bossDie: 'bossDie', bossFireball: 'bossFireball',
+} as const satisfies Record<string, ArtClip>;
 
 export type AnimationName = keyof typeof SEQUENCES;
 
-export const ANIMATIONS: Record<AnimationName, string> = {
-    fireball: 'anim-fireball',
-    fireballBurst: 'anim-fireball-burst',
-    bombExplosion: 'anim-bomb-explosion',
-    groundSplat: 'anim-ground-splat',
-    potion: 'anim-potion',
-    magnet: 'anim-magnet',
-    shadowBolt: 'anim-shadow-bolt',
-    boltHit: 'anim-bolt-hit',
-    bossFly: 'anim-boss-fly',
-    bossIdle: 'anim-boss-idle',
-    bossHit: 'anim-boss-hit',
-    bossDie: 'anim-boss-die',
-    bossFireball: 'anim-boss-fireball',
+/** A registered still for sizing before an animation begins. */
+export function firstFrame(name: AnimationName): string { return artTexture(SEQUENCES[name]); }
+
+export const OBJECT_CLIPS: Record<ObjectKind, ArtClip> = {
+    goblin: 'goblin-fall', dwarf: 'dwarf-fall', wraith: 'wraith-fall', human: 'human-male-fall', elf: 'elf-male-fall',
+    dragon: 'dragon-fall', cat: 'cat-fall', crown: 'crown', diamond: 'diamond', bomb: 'bomb',
+    staff: 'staff', magnet: 'magnet', potion: 'potion', fireball: 'fireball',
 };
-
-function frameKey(name: AnimationName, i: number): string {
-    return `${ANIMATIONS[name]}-${i}`;
-}
-
-/** First frame of an animation, for sizing a sprite before it plays. */
-export function firstFrame(name: AnimationName): string {
-    return frameKey(name, SEQUENCES[name].first);
-}
-
-/** The `index`th frame of an animation (from 0), as a still image. */
-export function animationFrame(name: AnimationName, index: number): string {
-    return frameKey(name, SEQUENCES[name].first + index);
-}
-
-/** Falling objects that animate while they fall. */
-export const OBJECT_ANIMATIONS: Partial<Record<ObjectKind, AnimationName>> = {
-    fireball: 'fireball',
-    potion: 'potion',
-    magnet: 'magnet',
-};
-
-/** The texture a falling object starts with. */
-export function objectTexture(kind: ObjectKind): string {
-    const animation = OBJECT_ANIMATIONS[kind];
-    return animation ? firstFrame(animation) : `object-${kind}`;
-}
+export function objectTexture(kind: ObjectKind): string { return artTexture(OBJECT_CLIPS[kind]); }
 
 /** Sound effects and their volumes (inventory §9: most at 0.2, the important ones at 0.5). */
 export const SOUNDS = {
@@ -206,18 +135,10 @@ export const MUSIC_VOLUME = 0.4;
 export function loadCoreAssets(load: Phaser.Loader.LoaderPlugin): void {
     load.setPath(ASSET_BASE);
     load.image(backgroundKey(0), `backgrounds/${FLOORS[0]?.background ?? ''}`);
-    load.image(TEXTURES.chestClosed, 'chest_closed.png');
-    load.image(TEXTURES.chestAjar, 'chest_ajar.png');
-    load.image(TEXTURES.chestOpen, 'chest_open.png');
-    load.image(TEXTURES.chain, 'chain.png');
-    for (const [kind, file] of Object.entries(OBJECT_IMAGES)) {
-        load.image(`object-${kind}`, file);
-    }
-    for (const [name, sequence] of Object.entries(SEQUENCES) as [AnimationName, Sequence][]) {
-        for (let i = sequence.first; i < sequence.first + sequence.count; i++) {
-            load.image(frameKey(name, i), sequence.file(i));
-        }
-    }
+    load.image(TEXTURES.chestClosed, 'art/chest-closed.webp');
+    load.image(TEXTURES.chestAjar, 'art/chest-ajar.webp');
+    load.image(TEXTURES.chestOpen, 'art/chest-open.webp');
+    loadArt(load);
     for (const [name, sound] of Object.entries(SOUNDS)) {
         load.audio(soundKey(name as SoundName), sound.file);
     }
@@ -242,14 +163,5 @@ export function loadDeferredAssets(load: Phaser.Loader.LoaderPlugin): void {
 }
 
 export function createAnimations(anims: Phaser.Animations.AnimationManager): void {
-    for (const [name, sequence] of Object.entries(SEQUENCES) as [AnimationName, Sequence][]) {
-        if (anims.exists(ANIMATIONS[name])) {
-            continue;
-        }
-        const frames = [];
-        for (let i = sequence.first; i < sequence.first + sequence.count; i++) {
-            frames.push({ key: frameKey(name, i) });
-        }
-        anims.create({ key: ANIMATIONS[name], frames, frameRate: sequence.frameRate, repeat: sequence.repeat });
-    }
+    createArtAnimations(anims);
 }

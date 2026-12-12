@@ -19,9 +19,7 @@ import iconDashUrl from './kit/icon-dash.svg?url';
 import iconEyeUrl from './kit/icon-eye.svg?url';
 import iconFloorUrl from './kit/icon-floor.svg?url';
 import iconLevelUrl from './kit/icon-level.svg?url';
-import iconMagnetUrl from './kit/icon-magnet.svg?url';
 import iconScoreUrl from './kit/icon-score.svg?url';
-import iconStaffUrl from './kit/icon-staff.svg?url';
 import iconTentaclesUrl from './kit/icon-tentacles.svg?url';
 import iconTimeUrl from './kit/icon-time.svg?url';
 import keycapUrl from './kit/keycap.svg?url';
@@ -53,12 +51,10 @@ const KIT = {
     abilitySlot: ['ui-ability-slot', abilitySlotUrl],
     iconDash: ['ui-icon-dash', iconDashUrl],
     iconTentacles: ['ui-icon-tentacles', iconTentaclesUrl],
-    iconMagnetism: ['ui-icon-magnetism', iconMagnetUrl],
     iconFloor: ['ui-icon-floor', iconFloorUrl],
     iconLevel: ['ui-icon-level', iconLevelUrl],
     iconScore: ['ui-icon-score', iconScoreUrl],
     iconTime: ['ui-icon-time', iconTimeUrl],
-    iconStaff: ['ui-icon-staff', iconStaffUrl],
     iconEye: ['ui-icon-eye', iconEyeUrl],
     medalBronze: ['ui-medal-bronze', medalBronzeUrl],
     medalSilver: ['ui-medal-silver', medalSilverUrl],
@@ -68,10 +64,16 @@ const KIT = {
 
 type KitName = keyof typeof KIT;
 
-/** Texture keys for the kit. */
-export const UI = Object.fromEntries(Object.entries(KIT).map(([name, [key]]) => [name, key])) as {
+const kitTextures = Object.fromEntries(Object.entries(KIT).map(([name, [key]]) => [name, key])) as {
     readonly [Name in KitName]: (typeof KIT)[Name][0];
 };
+
+/** Texture keys for the kit and its artwork loaded with the game assets. */
+export const UI = {
+    ...kitTextures,
+    iconMagnetism: 'ui-icon-magnetism',
+    iconStaff: 'ui-icon-staff',
+} as const;
 
 /** Fixed (non-stretching) border sizes of each nine- or three-slice texture. */
 export const SLICE = {

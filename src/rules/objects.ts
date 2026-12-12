@@ -88,3 +88,11 @@ export function isHazard(kind: ObjectKind): kind is HazardKind {
 export function isPowerUp(kind: ObjectKind): kind is PowerUpKind {
     return OBJECTS[kind].category === 'powerUp';
 }
+
+/** Legacy logical footprints, in design pixels; deliberately independent of new textures. */
+export const OBJECT_BODIES = {
+    goblin: [85.78125, 86.015625], dwarf: [109.6875, 92.8125], wraith: [127.96875, 110.25],
+    human: [92.8125, 97.03125], elf: [67.5, 111.796875], dragon: [180, 125.15625], cat: [52.734375, 61.171875],
+    crown: [63.28125, 66.796875], diamond: [49.21875, 165 * 35 / 186 * 1080 / 768], bomb: [77.625, 86.0625],
+    fireball: [175.78125, 175.78125], potion: [45, 67.5], staff: [67.5, 67.5], magnet: [78.75, 78.75],
+} as const;

@@ -1,0 +1,108 @@
+window.bossMotionLayout = {
+    "parts": {
+        "body": {
+            "size": [
+                627,
+                627
+            ],
+            "bounds": [
+                61,
+                11,
+                597,
+                601
+            ],
+            "centre": [
+                329,
+                306
+            ],
+            "width": 536,
+            "height": 590
+        },
+        "leftWing": {
+            "size": [
+                627,
+                627
+            ],
+            "bounds": [
+                41,
+                70,
+                571,
+                569
+            ],
+            "centre": [
+                306,
+                319.5
+            ],
+            "width": 530,
+            "height": 499,
+            "root": [
+                563,
+                257.04564315352695
+            ]
+        },
+        "rightWing": {
+            "size": [
+                627,
+                627
+            ],
+            "bounds": [
+                51,
+                44,
+                588,
+                552
+            ],
+            "centre": [
+                319.5,
+                298
+            ],
+            "width": 537,
+            "height": 508,
+            "root": [
+                59,
+                246.82239382239382
+            ]
+        }
+    },
+    "bodyAnchor": [
+        330,
+        258
+    ],
+    "bodyHeight": 196,
+    "wingSpan": 145,
+    "mounts": {
+        "leftWing": [
+            -28,
+            -21
+        ],
+        "rightWing": [
+            37,
+            -18
+        ]
+    },
+    "targetWingspan": 360,
+    "normalization": 1.0027855153203342,
+    "visualAnchorY": 174,
+    "wingbeatMs": 1200,
+    "wingtipLag": 0.42,
+    "hoverMs": 1000,
+    "speed": 337.5,
+    "logicalFrameWidth": 210.9375,
+    "logicalY": 140.625,
+    "turnBlendMs": 260,
+    "loopMs": 6000,
+    "world": [
+        1920,
+        1080
+    ],
+    "output": [
+        1280,
+        720
+    ],
+    "groundY": 1054,
+    "mimicBody": [
+        174.8840625,
+        131.473125
+    ],
+    "artOnly": true,
+    "uncalibratedMaxWidth": 355
+};

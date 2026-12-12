@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Compact cat motion v3</title><style>body{margin:0;background:#17120f;color:#e8d7b8;font:16px sans-serif;display:grid;place-items:center;min-height:100vh}canvas{display:block;max-width:100%;height:auto}</style><canvas width="1000" height="640" aria-label="The revised ginger cat falls, lands softly, waits and is rescued beside the mimic."></canvas><script src="./motion-v3.js"></script><script>
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),images={};
+let rig;
+const ground=560,proofScale=2;
+function drawCatMotion(ms){
+ ms=((ms%6000)+6000)%6000;
+ const phase=ms<1500?'fall':ms<1900?'land':'wait',age=phase==='fall'?ms:phase==='land'?ms-1500:ms-1900;
+ const alpha=ms<4500?1:ms<5330?1-(ms-4500)/830:0;
+ ctx.fillStyle='#211912';ctx.fillRect(0,0,1000,640);
+ ctx.fillStyle='#ead8b4';ctx.textAlign='center';ctx.font='24px sans-serif';ctx.fillText('Revised cat — falling, landing and waiting',500,40);
+ ctx.font='17px sans-serif';ctx.fillText('Shown at 2× design size; the cat retains its current painted width',500,72);
+ ctx.strokeStyle='#70543a';ctx.beginPath();ctx.moveTo(55,ground+1);ctx.lineTo(945,ground+1);ctx.stroke();
+ const m=images.mimic;ctx.drawImage(m,82,76,221,184,150,ground-271.95,326.2,271.95);
+ const y=phase==='fall'?170+(ground-170)*ms/1500:ground;
+ ctx.save();ctx.globalAlpha=alpha;ctx.translate(725,y-rig.contactBottom*proofScale);ctx.scale(proofScale,proofScale);rig.drawPhase(age,phase);ctx.restore();
+ ctx.fillStyle='#ead8b4';ctx.font='20px sans-serif';ctx.fillText(ms<1500?'Falling':ms<1900?'Soft landing':ms<4500?'Waiting safely':ms<5330?'Rescued':'Safe',725,605);
+ ctx.fillStyle='#bda98c';ctx.font='15px sans-serif';ctx.fillText('Animation study: three-second rescue wait from landing, then the existing fade.',500,631);
+ window.lastCatState={ms,phase,age,alpha};
+}
+Promise.all(Object.entries({cat:'./concept-standing-v3.png',mimic:'../../runtime-stills/mimic-closed-first.webp'}).map(([k,src])=>new Promise((resolve,reject)=>{const im=new Image;im.onload=()=>{images[k]=im;resolve()};im.onerror=reject;im.src=src}))).then(()=>{rig=window.createCompactCatRig(ctx,images.cat);window.drawCatMotion=drawCatMotion;window.previewReady=true;const start=performance.now();function tick(now){if(!window.captureMode)drawCatMotion(now-start);requestAnimationFrame(tick)}requestAnimationFrame(tick)}).catch(e=>{document.body.textContent=String(e);throw e});
+</script></html>
