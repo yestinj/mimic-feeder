@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COOLDOWNS, Cooldowns, DOUBLE_TAP_MS, DoubleTap, TENTACLES_MAX_REACH, nearestTargets, tentacleReach } from './abilities';
-import { BOLTED_BOMB_POINTS, Run } from './run';
+import { BOLTED_KEG_POINTS, Run } from './run';
 
 describe('abilities', () => {
     it('gives every ability its own cooldown', () => {
@@ -79,7 +79,7 @@ describe('run: power-ups and abilities', () => {
 
     it('scores a bolted keg and counts it as a detonation without costing a life', () => {
         const run = new Run();
-        expect(run.shootHazard('bomb')).toEqual([{ type: 'points', points: BOLTED_BOMB_POINTS }]);
-        expect([run.lives, run.score, run.hazardsDetonated, run.shotDown]).toEqual([3, BOLTED_BOMB_POINTS, 1, 1]);
+        expect(run.shootHazard('keg')).toEqual([{ type: 'points', points: BOLTED_KEG_POINTS }]);
+        expect([run.lives, run.score, run.hazardsDetonated, run.shotDown]).toEqual([3, BOLTED_KEG_POINTS, 1, 1]);
     });
 });

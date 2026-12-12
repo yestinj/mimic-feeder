@@ -417,7 +417,7 @@ async function checkGame(browser) {
         // Allow this bolt to leave and its cast cooldown to expire before the keg check.
         await waitForSnapshot(s => s.game.art.bolts.length === 0 && s.game.playTimeMs > boltPaused.game.playTimeMs + 1500);
 
-        await debug('spawn', 'bomb');
+        await debug('spawn', 'keg');
         await page.keyboard.press('Space');
         await waitForSnapshot((s) => s.game.hazardsDetonated > before.game.hazardsDetonated);
         assert((await snapshot()).game.lives === before.game.lives, 'a Shadow Bolt sets off a powder keg without costing a life');
@@ -666,7 +666,7 @@ async function checkGame(browser) {
         await page.keyboard.press('ArrowRight');
         const shown = await waitForSnapshot((s) => s.howToPlay && s.howToPlay.tab === 'bestiary');
         const guide = shown.howToPlay;
-        assert(!guide.hidden.includes('goblin') && !guide.hidden.includes('bomb') && guide.lockedAbilities.length === 0
+        assert(!guide.hidden.includes('goblin') && !guide.hidden.includes('keg') && guide.lockedAbilities.length === 0
             && guide.fresh.includes('goblin') && shown.save.newDiscoveries.length === 0,
             'Creatures & Items shows what has been met and unlocked, tags what is new, and marks it seen');
         await page.keyboard.press('Escape');
@@ -1118,7 +1118,7 @@ async function checkArtFeedback(browser) {
                 // Phaser's shake reads Math.random directly. Fix each extreme
                 // so the check covers both maximum viewport shifts reliably.
                 Math.random = () => phase === 0 ? 0.999999 : 0.000001;
-                for (const kind of ['goblin', 'dwarf', 'wraith', 'human', 'elf', 'dragon', 'cat', 'crown', 'diamond', 'bomb', 'staff', 'magnet', 'potion', 'fireball']) {
+                for (const kind of ['goblin', 'dwarf', 'wraith', 'human', 'elf', 'dragon', 'cat', 'crown', 'diamond', 'keg', 'staff', 'magnet', 'potion', 'fireball']) {
                     for (const side of ['left', 'right']) {
                         hook.debug.spawnAtEdge(kind, side);
                         if (kind === 'human' || kind === 'elf') hook.debug.spawnAtEdge(kind, side, 1);
@@ -1150,9 +1150,9 @@ async function checkArtFeedback(browser) {
         const humanSizeRatio = Math.min(...humans.map(o => o.paint.height / o.height));
         const elfSizeRatio = Math.min(...elves.map(o => o.paint.height / o.height));
         const elfToHumanHeightRatio = Math.max(...elves.map(o => o.paint.height)) / Math.min(...humans.map(o => o.paint.height));
-        const bombs = edges.filter(o => o.kind === 'bomb');
-        const bombWidthRatio = Math.max(...bombs.map(o => o.paint.width / o.width));
-        const bombLeadingOffset = Math.max(...bombs.map(o => Math.abs(o.leadingOffset)));
+        const kegs = edges.filter(o => o.kind === 'keg');
+        const kegWidthRatio = Math.max(...kegs.map(o => o.paint.width / o.width));
+        const kegLeadingOffset = Math.max(...kegs.map(o => Math.abs(o.leadingOffset)));
         const crowns = edges.filter(o => o.kind === 'crown'), diamonds = edges.filter(o => o.kind === 'diamond'), potions = edges.filter(o => o.kind === 'potion');
         const crownWidthRatio = Math.max(...crowns.map(o => o.paint.width / o.width));
         const diamondWidthRatio = Math.max(...diamonds.map(o => o.paint.width / o.width));
@@ -1221,7 +1221,7 @@ async function checkArtFeedback(browser) {
         const report = {
             errors, edgeSamples: edges.length,
             overflow: Object.fromEntries(overflow.map(o => [o.clip, { x: o.screenLeft, right: o.screenRight }])),
-            humanSizeRatio, elfSizeRatio, elfToHumanHeightRatio, bombWidthRatio, bombLeadingOffset, crownWidthRatio, diamondWidthRatio, potionHeightRatio,
+            humanSizeRatio, elfSizeRatio, elfToHumanHeightRatio, kegWidthRatio, kegLeadingOffset, crownWidthRatio, diamondWidthRatio, potionHeightRatio,
             pickupGeometryFailures,
             cameraOffsets: { min: Math.min(...cameraOffsets), max: Math.max(...cameraOffsets) },
             before, after, snapped, bite, pull, pullElapsed,
@@ -1242,11 +1242,11 @@ async function checkArtFeedback(browser) {
         // even at those extremes, elves should be at most 10% taller.
         assert(humanSizeRatio >= 1.20 && humanSizeRatio <= 1.27 && elfSizeRatio >= 1.03 && elfSizeRatio <= 1.09 && elfToHumanHeightRatio <= 1.10,
             'humans use the slightly larger trial size and elves retain their agreed scale');
-        assert(bombs.length > 0 && bombWidthRatio >= 0.87 && bombWidthRatio <= 0.92,
+        assert(kegs.length > 0 && kegWidthRatio >= 0.87 && kegWidthRatio <= 0.92,
             'the keg retains the approved hazard display size');
-        assert(bombs.every(o => Math.abs(o.width - 77.625) < 0.001 && Math.abs(o.height - 86.0625) < 0.001) && bombLeadingOffset < 1,
-            'the keg retains the bomb contact footprint and meets its contact edge');
-        assert(new Set(bombs.map(o => o.frame)).size > 1 && bombs.every(o => !o.animationPaused),
+        assert(kegs.every(o => Math.abs(o.width - 77.625) < 0.001 && Math.abs(o.height - 86.0625) < 0.001) && kegLeadingOffset < 1,
+            'the keg retains its contact footprint and meets its contact edge');
+        assert(new Set(kegs.map(o => o.frame)).size > 1 && kegs.every(o => !o.animationPaused),
             'the keg rocks as it falls with the default motion setting');
         assert(crowns.length > 0 && crownWidthRatio >= 1.19 && crownWidthRatio <= 1.26,
             'crowns use the smaller display size');

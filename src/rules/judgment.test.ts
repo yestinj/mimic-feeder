@@ -64,7 +64,7 @@ describe('cause of death', () => {
     it('remembers what cost the last life', () => {
         const run = new Run();
         run.miss('goblin');
-        run.detonate('bomb');
+        run.detonate('keg');
         expect(run.summary().causeOfDeath).toBeNull();
         run.judge();
         expect(run.summary().causeOfDeath).toEqual({ type: 'judgment' });

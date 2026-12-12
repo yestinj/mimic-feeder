@@ -42,9 +42,9 @@ export function rollHazard(floor: number, zone: number, rng: Rng): HazardKind | 
         return null;
     }
     if (floor < FIREBALLS_FROM_FLOOR) {
-        return 'bomb';
+        return 'keg';
     }
-    return rng() < 0.5 ? 'bomb' : 'fireball';
+    return rng() < 0.5 ? 'keg' : 'fireball';
 }
 
 export interface Placement {

@@ -24,7 +24,7 @@ export const FIRST_LEVEL_XP = 100;
 const XP_STEP = 100;
 
 /** Score and XP for setting off a keg with a Shadow Bolt. */
-export const BOLTED_BOMB_POINTS = 10;
+export const BOLTED_KEG_POINTS = 10;
 
 /** Per-level growth of the mimic: speed and size +5%, jump +3%. */
 export const GROWTH = { speed: 1.05, size: 1.05, jump: 1.03 } as const;
@@ -40,7 +40,7 @@ export const GROWTH_UNTIL_LEVEL = { size: 15, jump: 7 } as const;
 export type DeathCause =
     /** A creature hit the floor or the side of the chest. */
     | { readonly type: 'wasted'; readonly creature: CreatureKind }
-    | { readonly type: 'bomb' }
+    | { readonly type: 'keg' }
     | { readonly type: 'fireball' }
     | { readonly type: 'boss' }
     | { readonly type: 'judgment' };
@@ -362,7 +362,7 @@ export class Run {
     shootHazard(kind: HazardKind): RunEvent[] {
         this.detonated[kind] += 1;
         this.shotDown += 1;
-        return this.gain(BOLTED_BOMB_POINTS);
+        return this.gain(BOLTED_KEG_POINTS);
     }
 
     /** A Shadow Bolt destroyed something else: no points, no penalty. */

@@ -37,7 +37,7 @@ export function shownBackgroundIndex(textures: Phaser.Textures.TextureManager, f
 
 /** Existing animation names remain stable for scene callers. */
 const SEQUENCES = {
-    fireball: 'fireball', fireballBurst: 'fireballBurst', bombExplosion: 'keg-burst', groundSplat: 'groundSplat',
+    fireball: 'fireball', fireballBurst: 'fireballBurst', kegBurst: 'keg-burst', groundSplat: 'groundSplat',
     potion: 'potion', magnet: 'magnet', shadowBolt: 'shadowBolt', boltHit: 'boltHit',
     bossFly: 'bossBody', bossIdle: 'bossIdle', bossHit: 'bossHit', bossDie: 'bossDie', bossFireball: 'bossFireball',
 } as const satisfies Record<string, ArtClip>;
@@ -49,7 +49,7 @@ export function firstFrame(name: AnimationName): string { return artTexture(SEQU
 
 export const OBJECT_CLIPS: Record<ObjectKind, ArtClip> = {
     goblin: 'goblin-fall', dwarf: 'dwarf-fall', wraith: 'wraith-fall', human: 'human-male-fall', elf: 'elf-male-fall',
-    dragon: 'dragon-fall', cat: 'cat-fall', crown: 'crown', diamond: 'diamond', bomb: 'keg-fall',
+    dragon: 'dragon-fall', cat: 'cat-fall', crown: 'crown', diamond: 'diamond', keg: 'keg-fall',
     staff: 'staff', magnet: 'magnet', potion: 'potion', fireball: 'fireball',
 };
 export function objectTexture(kind: ObjectKind): string { return artTexture(OBJECT_CLIPS[kind]); }

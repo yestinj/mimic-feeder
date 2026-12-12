@@ -34,7 +34,7 @@ export const GUIDE_ENTRIES: readonly GuideEntry[] = [
     entry('cat', 'creature'),
     entry('crown', 'treasure'),
     entry('diamond', 'treasure'),
-    entry('bomb', 'hazard'),
+    entry('keg', 'hazard'),
     entry('fireball', 'hazard'),
     entry('potion', 'powerUp'),
     entry('staff', 'powerUp'),

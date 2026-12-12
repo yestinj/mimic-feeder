@@ -4,9 +4,9 @@ import { hazardImpactPoint, sideDropAt, SIDE_DROP_COUNT, SIDE_IMPACT_MS } from '
 it('anchors hazard bursts to the painted lid or side when the hazard first overlaps the hitbox', () => {
     const chest = { x: 100, y: 200, width: 160, height: 120 };
     const paint = { x: 103, y: 193, width: 154, height: 127 };
-    const bomb = { x: 137, y: 118, width: 78, height: 86 };
+    const keg = { x: 137, y: 118, width: 78, height: 86 };
     const fireball = { x: 252, y: 219, width: 84, height: 84 };
-    expect(hazardImpactPoint(bomb, chest, paint)).toEqual({ x: 176, y: 193 });
+    expect(hazardImpactPoint(keg, chest, paint)).toEqual({ x: 176, y: 193 });
     expect(hazardImpactPoint(fireball, chest, paint)).toEqual({ x: 257, y: 261 });
     const lidCorner = hazardImpactPoint({ ...fireball, y: 117 }, chest, paint);
     expect(lidCorner.y).toBe(paint.y);

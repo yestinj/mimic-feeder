@@ -102,7 +102,7 @@ export const STRINGS = {
     /** What cost the last life, on the results. */
     causes: {
         wasted: (creature: string) => `Let a perfectly good ${creature} go to waste`,
-        bomb: 'Blown apart by a powder keg',
+        keg: 'Blown apart by a powder keg',
         fireball: 'Scorched by a falling fireball',
         boss: 'Burned by the Flying Demon',
         judgment: 'Judged by the dungeon',
@@ -188,7 +188,7 @@ export const STRINGS = {
             treasure_hunter: { name: 'Treasure Hunter', description: 'Collect 3 crowns' },
             dungeon_explorer: { name: 'Dungeon Explorer', description: 'Reach Floor 3 in one run' },
             survivor: { name: 'Survivor', description: 'Last 3 minutes in one run' },
-            bomb_squad: { name: 'Keg Breaker', description: 'Detonate 25 hazards' },
+            keg_breaker: { name: 'Keg Breaker', description: 'Detonate 25 hazards' },
             diamond_collector: { name: 'Diamond Collector', description: 'Collect 10 diamonds' },
             dragon_slayer: { name: 'Dragon Slayer', description: 'Eat 10 dragons' },
             high_score: { name: 'Score Chaser', description: 'Score 4,000 points in one run' },
@@ -324,7 +324,7 @@ export const STRINGS = {
             cat: { name: 'Cat', text: 'Nobody knows how they got down here.' },
             crown: { name: 'Crown', text: 'Heavy is the head. Heavier the hoard.' },
             diamond: { name: 'Diamond', text: 'The finest treasure in the dungeon.' },
-            bomb: { name: 'Powder Keg', text: 'One knock is all it takes.' },
+            keg: { name: 'Powder Keg', text: 'One knock is all it takes.' },
             fireball: { name: 'Fireball', text: 'Some things can’t be stopped. Only avoided.' },
             potion: { name: 'Health Potion', text: 'Tastes awful. Works wonders.' },
             staff: { name: 'Wizard Staff', text: 'Grants the Shadow Bolt.' },

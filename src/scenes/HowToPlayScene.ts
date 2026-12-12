@@ -155,7 +155,7 @@ export class HowToPlayScene extends Phaser.Scene {
     private showBasics(): void {
         const pictures: readonly Picture[] = [
             { texture: TEXTURES.chestOpen }, { texture: UI.heartEmpty },
-            { entry: 'crown' }, { entry: 'bomb' },
+            { entry: 'crown' }, { entry: 'keg' },
             { texture: UI.iconLevel }, { texture: UI.iconFloor },
         ];
         const width = 580;

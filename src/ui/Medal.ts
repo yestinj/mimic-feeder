@@ -30,7 +30,7 @@ interface Icon {
 const BOSS: Icon = { key: firstFrame('bossIdle'), zoom: 1.9, nudge: { x: 0.05, y: 0.06 } };
 /** The cat sits left of the middle, with its tail out to the right; it's tall and thin, so a little larger too. */
 const CAT: Icon = { key: objectTexture('cat'), zoom: 1.15, nudge: { x: 0.07, y: 0 } };
-const KEG: Icon = { key: objectTexture('bomb') };
+const KEG: Icon = { key: objectTexture('keg') };
 
 /**
  * What each medal shows: the game's own sprite where there is one, otherwise

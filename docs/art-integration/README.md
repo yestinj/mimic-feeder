@@ -121,6 +121,6 @@ The [accepted compact cat shape and motion](../../unused-assets/mimic-art-pass/c
 
 ## Contact-triggered powder keg
 
-The [keg study](../../unused-assets/mimic-art-pass/contact-keg/study.html) supplies the falling and impact clips. The glowing split stays steady as the keg rocks. On impact, the lid and staves break apart through the flash and smoke. The game retains the existing hazard footprint, rules and saved achievement IDs.
+The [keg study](../../unused-assets/mimic-art-pass/contact-keg/study.html) supplies the falling and impact clips. The glowing split stays steady as the keg rocks. On impact, the lid and staves break apart through the flash and smoke. The keg retains the existing hazard footprint and gameplay rules. Its object ID is `keg` and the Keg Breaker achievement ID is `keg_breaker`.
 
 The keg uses new texture URLs. Previously deployed bundles can still load the earlier bomb pages while the game page is cached.

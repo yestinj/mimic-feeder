@@ -136,9 +136,9 @@ describe('secret achievements', () => {
 
     it('Hot Snack: a keg pulled into the mouth', () => {
         const run = new Run();
-        run.detonate('bomb');
+        run.detonate('keg');
         expect(earnedBy(run)).toEqual([]);
-        run.detonate('bomb', true);
+        run.detonate('keg', true);
         expect(earnedBy(run)).toEqual(['hot_snack']);
     });
 
@@ -151,7 +151,7 @@ describe('secret achievements', () => {
             expect(run.inBossFight).toBe(true);
         };
         const clean = new Run();
-        clean.detonate('bomb');
+        clean.detonate('keg');
         startFight(clean);
         clean.defeatBoss();
         expect(earnedBy(clean)).toContain('flawless_hunt');
@@ -165,8 +165,8 @@ describe('secret achievements', () => {
 
     it('Hanging by a Thread: a new floor on the last heart', () => {
         const run = new Run();
-        run.detonate('bomb');
-        run.detonate('bomb');
+        run.detonate('keg');
+        run.detonate('keg');
         run.zone = 5;
         run.eatenInZone = 9;
         run.eat('goblin');

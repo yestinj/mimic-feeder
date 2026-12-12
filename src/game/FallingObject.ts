@@ -15,7 +15,7 @@ export function objectArtScale(kind: ObjectKind): number {
     switch (kind) {
         case 'human': return 1.23;
         case 'elf': return 1.05;
-        case 'bomb': return 0.765;
+        case 'keg': return 0.765;
         case 'crown': return 0.85;
         case 'diamond': return 0.72;
         case 'potion': return 0.8;
@@ -145,7 +145,7 @@ export class FallingObject extends Phaser.Physics.Arcade.Sprite {
             this.anims.pause();
             this.setTexture(artTexture(clip), String(Math.floor(this.wingPhase * ART_CLIPS[clip].count)));
         }
-        if (this.def.category === 'shiny' || this.def.category === 'powerUp' || this.kind === 'bomb') {
+        if (this.def.category === 'shiny' || this.def.category === 'powerUp' || this.kind === 'keg') {
             // The new pickup can be taller than its retained hitbox. Register its
             // painted leading edge to that hitbox's bottom, including each turn.
             const info = ART_CLIPS[clip], bottom = this.paintBounds()[1];
