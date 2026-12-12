@@ -2,7 +2,7 @@
 
 export type CreatureKind = 'goblin' | 'dwarf' | 'wraith' | 'human' | 'elf' | 'dragon';
 export type ShinyKind = 'crown' | 'diamond';
-export type HazardKind = 'bomb' | 'fireball';
+export type HazardKind = 'keg' | 'fireball';
 export type PowerUpKind = 'potion' | 'staff' | 'magnet';
 export type ObjectKind = CreatureKind | 'cat' | ShinyKind | HazardKind | PowerUpKind;
 /** What the mimic can eat: creatures and cats. */
@@ -30,7 +30,7 @@ export interface ObjectDef {
     readonly scale: number;
     /** Fall speed relative to the current drop speed. */
     readonly fallSpeed: number;
-    /** Magnetism pulls it in (shinies and bombs). */
+    /** Magnetism pulls it in (shinies and kegs). */
     readonly magnetic?: boolean;
     /** What a Shadow Bolt does to it: destroys it (default), sets it off, or passes through. */
     readonly bolt?: 'destroy' | 'detonate' | 'pass';
@@ -54,7 +54,7 @@ export const OBJECTS: Readonly<Record<ObjectKind, ObjectDef>> = {
     // Drawn 45 and 35 px wide (the source images are 126 and 186 px wide).
     crown: { kind: 'crown', category: 'shiny', points: 50, weight: 0.03 * P5, scale: 45 / 126, fallSpeed: 1, magnetic: true },
     diamond: { kind: 'diamond', category: 'shiny', points: 100, weight: 0.02 * P5, scale: 35 / 186, fallSpeed: 1, magnetic: true },
-    bomb: { kind: 'bomb', category: 'hazard', points: 0, weight: 0, scale: 1 / 2.5, fallSpeed: 1, magnetic: true, bolt: 'detonate' },
+    keg: { kind: 'keg', category: 'hazard', points: 0, weight: 0, scale: 1 / 2.5, fallSpeed: 1, magnetic: true, bolt: 'detonate' },
     fireball: { kind: 'fireball', category: 'hazard', points: 0, weight: 0, scale: 2.5, fallSpeed: 3, bolt: 'pass' },
     // Power-ups never come up in the normal roll; offers.ts decides when they appear.
     potion: { kind: 'potion', category: 'powerUp', points: 0, weight: 0, scale: 2, fallSpeed: 1 },
@@ -65,7 +65,7 @@ export const OBJECTS: Readonly<Record<ObjectKind, ObjectDef>> = {
 export const CREATURE_KINDS: readonly CreatureKind[] = ['goblin', 'dwarf', 'wraith', 'human', 'elf', 'dragon'];
 export const EDIBLE_KINDS: readonly EdibleKind[] = [...CREATURE_KINDS, 'cat'];
 export const SHINY_KINDS: readonly ShinyKind[] = ['crown', 'diamond'];
-export const HAZARD_KINDS: readonly HazardKind[] = ['bomb', 'fireball'];
+export const HAZARD_KINDS: readonly HazardKind[] = ['keg', 'fireball'];
 export const POWER_UP_KINDS: readonly PowerUpKind[] = ['potion', 'staff', 'magnet'];
 
 export function isCreature(kind: ObjectKind): kind is CreatureKind {
@@ -93,6 +93,6 @@ export function isPowerUp(kind: ObjectKind): kind is PowerUpKind {
 export const OBJECT_BODIES = {
     goblin: [85.78125, 86.015625], dwarf: [109.6875, 92.8125], wraith: [127.96875, 110.25],
     human: [92.8125, 97.03125], elf: [67.5, 111.796875], dragon: [180, 125.15625], cat: [52.734375, 61.171875],
-    crown: [63.28125, 66.796875], diamond: [49.21875, 165 * 35 / 186 * 1080 / 768], bomb: [77.625, 86.0625],
+    crown: [63.28125, 66.796875], diamond: [49.21875, 165 * 35 / 186 * 1080 / 768], keg: [77.625, 86.0625],
     fireball: [175.78125, 175.78125], potion: [45, 67.5], staff: [67.5, 67.5], magnet: [78.75, 78.75],
 } as const;

@@ -22,7 +22,7 @@ const ENTRY_ART: Record<GuideKey, EntryArt> = {
     cat: { clip: 'cat-wait', scale: 0.97 },
     crown: { clip: 'crown', scale: 0.99, centre: [0, 0.05] },
     diamond: { clip: 'diamond', scale: 0.90, centre: [0, -0.07] },
-    bomb: { clip: 'bomb', scale: 0.88, centre: [0.005, 0.065] },
+    keg: { clip: 'keg-fall', scale: 0.88, centre: [0.005, 0.065] },
     fireball: { clip: 'fireball-portrait', scale: 0.85, centre: [0, 0.065] },
     potion: { clip: 'potion', scale: 0.89, centre: [0, 0.08] },
     staff: { clip: 'staff-portrait', scale: 0.99, centre: [0, -0.115] },

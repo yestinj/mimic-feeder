@@ -120,7 +120,7 @@ export class ResultsScene extends Phaser.Scene {
         title.setTint(COLOURS.goldBright, COLOURS.goldBright, COLOURS.gold, COLOURS.gold);
         this.cause = describeCause(results.causeOfDeath);
         if (this.cause && results.causeOfDeath) {
-            // What got you, beside the words: the creature let go, the bomb, the fireball, the boss, or the dungeon's eye.
+            // What got you, beside the words: the creature let go, the keg, the fireball, the boss, or the dungeon's eye.
             const line = addText(this, cx, 148, this.cause, TYPE.body, { colour: TEXT_COLOURS.primary }).setOrigin(0.5);
             const iconSize = 44;
             const shift = (iconSize + SPACE.s) / 2;
@@ -160,7 +160,7 @@ export class ResultsScene extends Phaser.Scene {
         const others = [
             { key: 'crown' as GuideKey, count: results.totals.collected.crown, label: labels.crown },
             { key: 'diamond' as GuideKey, count: results.totals.collected.diamond, label: labels.diamond },
-            { key: 'bomb' as GuideKey, count: results.detonated.bomb, label: labels.detonated },
+            { key: 'keg' as GuideKey, count: results.detonated.keg, label: labels.detonated },
             { key: 'fireball' as GuideKey, count: results.detonated.fireball, label: labels.burst },
             { key: 'cat' as GuideKey, count: results.totals.catsRescued, label: labels.rescued },
             { key: 'boss' as GuideKey, count: results.totals.bossesDefeated, label: labels.defeated },
@@ -243,7 +243,7 @@ export class ResultsScene extends Phaser.Scene {
             case 'wasted':
                 addEntrySprite(this, x, y, cause.creature, size);
                 return;
-            case 'bomb':
+            case 'keg':
             case 'fireball':
             case 'boss':
                 addEntrySprite(this, x, y, cause.type, size);
@@ -555,8 +555,8 @@ function describeCause(cause: DeathCause | null): string | null {
     switch (cause.type) {
         case 'wasted':
             return STRINGS.causes.wasted(STRINGS.creatureNames[cause.creature]);
-        case 'bomb':
-            return STRINGS.causes.bomb;
+        case 'keg':
+            return STRINGS.causes.keg;
         case 'fireball':
             return STRINGS.causes.fireball;
         case 'boss':

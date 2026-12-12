@@ -4,7 +4,7 @@ Guidance for coding agents working in this repository.
 
 ## Project
 
-**Mimic Feeder** is a browser arcade game built with **Phaser 4** and **TypeScript**: control a dungeon mimic, eat creatures, collect shinies, dodge bombs, unlock abilities.
+**Mimic Feeder** is a browser arcade game built with **Phaser 4** and **TypeScript**: control a dungeon mimic, eat creatures, collect shinies, dodge powder kegs, unlock abilities.
 
 - **Live:** https://yest.dev/games/mimic-feeder/
 - **License:** CC BY-NC 4.0 (non-commercial)

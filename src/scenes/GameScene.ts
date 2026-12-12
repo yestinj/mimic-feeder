@@ -17,7 +17,7 @@ import { BOSS } from '../rules/boss';
 import { CAT_FADE_MS, CAT_RESCUE_MS } from '../rules/cats';
 import { DRAGON, flight, shouldFlee } from '../rules/dragon';
 import { expand, overlaps, resolveContact, type Rect } from '../rules/contact';
-import { isCreature, isEdible, isHazard, isPowerUp, isShiny, type ObjectKind, type PowerUpKind } from '../rules/objects';
+import { isCreature, isEdible, isHazard, isPowerUp, isShiny, type HazardKind, type ObjectKind, type PowerUpKind } from '../rules/objects';
 import { CREATURES_PER_ZONE } from '../rules/progression';
 import { dropSpeed, musicForFloor, spawnInterval } from '../rules/progression';
 import { Run, type RunEvent } from '../rules/run';
@@ -92,9 +92,9 @@ const GAME_OVER_HOLD_MS = 1800;
  * Screen shake by event (the p5 game's reference strengths): heavy for a
  * hazard hit, light for good things. Skipped when shake is off in Settings.
  */
-const SHAKE = { hazardHit: 7, heartLost: 3, bombShot: 4, powerUp: 3, treasure: 2, dash: 2, bossEntrance: 8 } as const;
+const SHAKE = { hazardHit: 7, heartLost: 3, kegShot: 4, powerUp: 3, treasure: 2, dash: 2, bossEntrance: 8 } as const;
 /** A moment's freeze on big hits (ms); skipped with reduced motion. */
-const HIT_STOP_MS = { heartLost: 70, bombShot: 45 } as const;
+const HIT_STOP_MS = { heartLost: 70, kegShot: 45 } as const;
 
 /** How long play takes to slow to a stop as the run ends. */
 const GAME_OVER_SLOW_MS = 700;
@@ -398,7 +398,7 @@ export class GameScene extends Phaser.Scene {
             bonus: (points) => this.apply(this.run.bonus(points), false),
             die: () => {
                 while (!this.run.isOver) {
-                    this.apply(this.run.detonate('bomb'), false);
+                    this.apply(this.run.detonate('keg'), false);
                 }
             },
             shake: (strength) => shake(this.cameras.main, strength),
@@ -647,7 +647,7 @@ export class GameScene extends Phaser.Scene {
         playSound(this, 'slurp');
     }
 
-    /** Pulls in the treasure and bombs on screen now; anything that falls later isn't affected. */
+    /** Pulls in the treasure and kegs on screen now; anything that falls later isn't affected. */
     private magnetise(): void {
         if (!this.useAbility('magnetism')) {
             return;
@@ -790,7 +790,7 @@ export class GameScene extends Phaser.Scene {
                 break;
             case 'detonate':
                 if (isHazard(kind)) {
-                    // A bomb pulled in by Magnetism is a Hot Snack (a secret achievement).
+                    // A keg pulled in by Magnetism is a Hot Snack (a secret achievement).
                     events = this.run.detonate(kind, object.magnetSpeed !== null);
                     this.burstOnMimic(kind, object.rect());
                 }
@@ -821,7 +821,7 @@ export class GameScene extends Phaser.Scene {
             floorRemnant(this, kind, object.x, GROUND_Y)?.setDepth(DEPTH.effects);
             playSound(this, 'glassBreak');
         } else if (isHazard(kind)) {
-            explode(this, kind, object.x, GROUND_Y - object.body.height / 2 + (kind === 'bomb' ? object.visualCentreY - object.y : 0), object.body.width, object.body.height).setDepth(DEPTH.effects);
+            explode(this, kind, object.x, GROUND_Y - object.body.height / 2 + (kind === 'keg' ? object.visualCentreY - object.y : 0), object.body.width, object.body.height).setDepth(DEPTH.effects);
             playSound(this, 'explode');
         }
         object.destroy();
@@ -987,7 +987,7 @@ export class GameScene extends Phaser.Scene {
         this.apply(this.run.burn(), false);
     }
 
-    private burstOnMimic(kind: 'bomb' | 'fireball', hazard: Rect): void {
+    private burstOnMimic(kind: HazardKind, hazard: Rect): void {
         const { x, y } = this.mimicImpactPoint(hazard);
         hazardBurst(this, kind, x, y).setDepth(DEPTH.effects);
     }
@@ -1140,7 +1140,7 @@ export class GameScene extends Phaser.Scene {
         this.events.emit(RUN_EVENTS.judgment, null);
     }
 
-    /** A Shadow Bolt hit something: bombs go off (for points), everything else is destroyed. */
+    /** A Shadow Bolt hit something: kegs go off (for points), everything else is destroyed. */
     private boltHit(bolt: Phaser.Physics.Arcade.Sprite, object: FallingObject): void {
         if (this.ending || !bolt.active || !object.active) {
             return;
@@ -1150,10 +1150,10 @@ export class GameScene extends Phaser.Scene {
         let events: RunEvent[] = [];
         if (object.def.bolt === 'detonate' && isHazard(kind)) {
             events = this.run.shootHazard(kind);
-            explode(this, kind, object.x, kind === 'bomb' ? object.visualCentreY : object.y, object.body.width, object.body.height).setDepth(DEPTH.effects);
+            explode(this, kind, object.x, kind === 'keg' ? object.visualCentreY : object.y, object.body.width, object.body.height).setDepth(DEPTH.effects);
             playSound(this, 'explode');
-            shake(this.cameras.main, SHAKE.bombShot);
-            this.hitStop(HIT_STOP_MS.bombShot);
+            shake(this.cameras.main, SHAKE.kegShot);
+            this.hitStop(HIT_STOP_MS.kegShot);
         } else if (kind === 'cat') {
             events = this.run.shootCat();
             boltHit(this, object.x, object.y).setDepth(DEPTH.effects);

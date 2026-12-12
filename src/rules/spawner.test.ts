@@ -14,7 +14,7 @@ function sequence(...values: number[]): () => number {
 
 describe('spawner', () => {
     it('only rolls hazards separately, never in the normal pool', () => {
-        expect(spawnPool(9).map((def) => def.kind)).not.toContain('bomb');
+        expect(spawnPool(9).map((def) => def.kind)).not.toContain('keg');
         expect(spawnPool(9).map((def) => def.kind)).not.toContain('fireball');
     });
 
@@ -49,13 +49,13 @@ describe('spawner', () => {
 
     it('starts hazards at Floor 1 Zone 3, on 15% of spawns', () => {
         expect(rollHazard(1, 2, () => 0)).toBeNull();
-        expect(rollHazard(1, 3, sequence(0, 0))).toBe('bomb');
+        expect(rollHazard(1, 3, sequence(0, 0))).toBe('keg');
         expect(rollHazard(1, 3, () => HAZARD_CHANCE)).toBeNull();
     });
 
     it('adds fireballs half the time from Floor 4', () => {
-        expect(rollHazard(3, 5, sequence(0, 0.9))).toBe('bomb');
-        expect(rollHazard(4, 1, sequence(0, 0.4))).toBe('bomb');
+        expect(rollHazard(3, 5, sequence(0, 0.9))).toBe('keg');
+        expect(rollHazard(4, 1, sequence(0, 0.4))).toBe('keg');
         expect(rollHazard(4, 1, sequence(0, 0.6))).toBe('fireball');
     });
 

@@ -139,7 +139,7 @@ export interface DebugApi {
     shootCats(count: number): void;
     /** Adds points (and XP), so a test run can make the high scores. */
     bonus(points: number): void;
-    /** Ends the run at once, as if bombs took every heart. */
+    /** Ends the run at once, as if powder kegs took every heart. */
     die(): void;
     /** Shakes the screen as the game does, at a strength (the p5 game's units). */
     shake(strength: number): void;

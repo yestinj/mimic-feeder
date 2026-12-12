@@ -55,7 +55,7 @@ export interface Totals {
     readonly bossesDefeated: number;
     readonly judgmentsSurvived: number;
     readonly uses: Readonly<Record<Ability, number>>;
-    /** The secret achievements' feats: the Ninefold Judgment brought on, a boss beaten without losing a heart, a bomb pulled into the mouth with Magnetism, a new floor reached on the last heart. */
+    /** The secret achievements' feats: the Ninefold Judgment brought on, a boss beaten without losing a heart, a keg pulled into the mouth with Magnetism, a new floor reached on the last heart. */
     readonly judgmentsCalled: number;
     readonly flawlessBosses: number;
     readonly hotSnacks: number;

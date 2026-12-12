@@ -118,7 +118,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     // Silver until the balance pass, when Boss Breaker took its place there.
     { id: 'boss_hunter', tier: 'bronze', stat: 'bosses', goal: 1 },
     // Silver (Mid).
-    { id: 'bomb_squad', tier: 'silver', stat: 'detonations', goal: 25 },
+    { id: 'keg_breaker', tier: 'silver', stat: 'detonations', goal: 25 },
     { id: 'diamond_collector', tier: 'silver', stat: 'diamonds', goal: 10 },
     { id: 'dragon_slayer', tier: 'silver', stat: 'dragonsEaten', goal: 10 },
     { id: 'high_score', tier: 'silver', stat: 'bestScore', goal: 4000 },

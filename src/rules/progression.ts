@@ -6,7 +6,7 @@ export const CREATURES_PER_ZONE = 10;
 
 /** Hazards start falling from this level (Floor 1, Zone 3). */
 export const HAZARDS_FROM_LEVEL = 3;
-/** Fireballs join the bombs from this floor. */
+/** Fireballs join the kegs from this floor. */
 export const FIREBALLS_FROM_FLOOR = 4;
 
 /** Base fall speed in reference px/s (the p5 game's 60 px/s at its 2× starting scale). */

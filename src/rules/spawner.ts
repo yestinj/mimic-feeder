@@ -36,15 +36,15 @@ export function pickObject(floor: number, rng: Rng): ObjectKind {
     return pickWeighted(spawnPool(floor), rng).kind;
 }
 
-/** A hazard to add on this spawn tick, if any: bombs from Floor 1 Zone 3, and fireballs half the time from Floor 4. */
+/** A hazard to add on this spawn tick, if any: kegs from Floor 1 Zone 3, and fireballs half the time from Floor 4. */
 export function rollHazard(floor: number, zone: number, rng: Rng): HazardKind | null {
     if (gameLevel(floor, zone) < HAZARDS_FROM_LEVEL || rng() >= HAZARD_CHANCE) {
         return null;
     }
     if (floor < FIREBALLS_FROM_FLOOR) {
-        return 'bomb';
+        return 'keg';
     }
-    return rng() < 0.5 ? 'bomb' : 'fireball';
+    return rng() < 0.5 ? 'keg' : 'fireball';
 }
 
 export interface Placement {

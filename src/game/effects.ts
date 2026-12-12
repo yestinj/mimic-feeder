@@ -2,7 +2,7 @@
 // glows and screen shake.
 import * as Phaser from 'phaser';
 import { addArt, artEffect, type ArtClip } from '../art';
-import type { ObjectKind } from '../rules/objects';
+import type { HazardKind, ObjectKind } from '../rules/objects';
 import { objectArtScale, type FallingObject } from './FallingObject';
 import { DESIGN_HEIGHT, DESIGN_WIDTH, GROUND_Y, SIZE_SCALE } from '../config';
 import { prefersReducedMotion, screenShakeEnabled } from '../motion';
@@ -39,13 +39,13 @@ export function shakeStrength(camera: Phaser.Cameras.Scene2D.Camera): number {
 }
 
 /** Painted hazard effects retain their approved world sizes, independent of sprite padding. */
-export function explode(scene: Phaser.Scene, kind: 'bomb' | 'fireball', x: number, y: number, _objectWidth: number, objectHeight: number): Phaser.GameObjects.Sprite {
+export function explode(scene: Phaser.Scene, kind: HazardKind, x: number, y: number, _objectWidth: number, objectHeight: number): Phaser.GameObjects.Sprite {
     return hazardBurst(scene, kind, x, kind === 'fireball' ? y + objectHeight / 2 : y);
 }
 
 /** Play the burst at a known point of impact. */
-export function hazardBurst(scene: Phaser.Scene, kind: 'bomb' | 'fireball', x: number, y: number): Phaser.GameObjects.Sprite {
-    return artEffect(scene, x, y, kind === 'fireball' ? 'fireballBurst' : 'bombExplosion');
+export function hazardBurst(scene: Phaser.Scene, kind: HazardKind, x: number, y: number): Phaser.GameObjects.Sprite {
+    return artEffect(scene, x, y, kind === 'fireball' ? 'fireballBurst' : 'keg-burst');
 }
 
 export function splat(scene: Phaser.Scene, x: number, y: number, objectWidth: number): Phaser.GameObjects.Sprite {

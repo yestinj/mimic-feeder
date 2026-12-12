@@ -118,3 +118,9 @@ Integration validation passed: `npm test` (lint, strict TypeScript, 130 unit tes
 The [accepted compact cat shape and motion](../../unused-assets/mimic-art-pass/cat/readability-v3/motion-study.html) replace the former long-legged silhouette. Falling, landing and waiting retain their frame counts and contact registration, with the same collision footprint and three-second rescue wait. The matching boss-clear effect uses the new falling art. Motion is baked offline, including a correction that prevents visible mesh seams at the small export scale.
 
 `npm test` passes with 130 unit tests. A cat-only gameplay check verifies all three clips, both screen margins, ground contact, held frames during pause, HUD fading and rescue timing, with no browser errors. The full gameplay suite has not been rerun for this revision. Actual-game captures and observations are in ignored `playtest-output/cat-v3/`; the source folder has the short exported-sprite motion proof.
+
+## Contact-triggered powder keg
+
+The [keg study](../../unused-assets/mimic-art-pass/contact-keg/study.html) supplies the falling and impact clips. The glowing split stays steady as the keg rocks. On impact, the lid and staves break apart through the flash and smoke. The keg retains the existing hazard footprint and gameplay rules. Its object ID is `keg` and the Keg Breaker achievement ID is `keg_breaker`.
+
+The keg uses new texture URLs. Previously deployed bundles can still load the earlier bomb pages while the game page is cached.

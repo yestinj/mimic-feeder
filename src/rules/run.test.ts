@@ -102,7 +102,7 @@ describe('Run', () => {
     it('loses a life when a creature hits the floor or a hazard is touched, and ends at zero', () => {
         const run = new Run();
         expect(run.miss('goblin')).toEqual([{ type: 'lifeLost' }]);
-        expect(run.detonate('bomb')).toEqual([{ type: 'lifeLost' }]);
+        expect(run.detonate('keg')).toEqual([{ type: 'lifeLost' }]);
         expect(run.detonate('fireball')).toEqual([{ type: 'lifeLost' }, { type: 'gameOver' }]);
         expect(run.isOver).toBe(true);
         expect([run.missed, run.hazardsDetonated, run.detonated.fireball]).toEqual([1, 2, 1]);
