@@ -420,7 +420,7 @@ async function checkGame(browser) {
         await debug('spawn', 'bomb');
         await page.keyboard.press('Space');
         await waitForSnapshot((s) => s.game.hazardsDetonated > before.game.hazardsDetonated);
-        assert((await snapshot()).game.lives === before.game.lives, 'a Shadow Bolt sets off a bomb without costing a life');
+        assert((await snapshot()).game.lives === before.game.lives, 'a Shadow Bolt sets off a powder keg without costing a life');
 
         before = await snapshot();
         await page.evaluate(() => {
@@ -1243,9 +1243,11 @@ async function checkArtFeedback(browser) {
         assert(humanSizeRatio >= 1.20 && humanSizeRatio <= 1.27 && elfSizeRatio >= 1.03 && elfSizeRatio <= 1.09 && elfToHumanHeightRatio <= 1.10,
             'humans use the slightly larger trial size and elves retain their agreed scale');
         assert(bombs.length > 0 && bombWidthRatio >= 0.87 && bombWidthRatio <= 0.92,
-            'the bomb uses the further reduced display size');
+            'the keg retains the approved hazard display size');
         assert(bombs.every(o => Math.abs(o.width - 77.625) < 0.001 && Math.abs(o.height - 86.0625) < 0.001) && bombLeadingOffset < 1,
-            'the bomb retains its original contact footprint and its painted bottom meets the contact edge');
+            'the keg retains the bomb contact footprint and meets its contact edge');
+        assert(new Set(bombs.map(o => o.frame)).size > 1 && bombs.every(o => !o.animationPaused),
+            'the keg rocks as it falls with the default motion setting');
         assert(crowns.length > 0 && crownWidthRatio >= 1.19 && crownWidthRatio <= 1.26,
             'crowns use the smaller display size');
         assert(diamonds.length > 0 && potions.length > 0 && diamondWidthRatio >= 1.16 && diamondWidthRatio <= 1.24

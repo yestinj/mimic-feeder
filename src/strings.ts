@@ -10,7 +10,7 @@ function ordinal(n: number): string {
 
 export const STRINGS = {
     gameTitle: 'Mimic Feeder',
-    tagline: 'Feed the mimic. Hoard the shinies. Mind the bombs.',
+    tagline: 'Feed the mimic. Hoard the shinies. Mind the kegs.',
     /** On something earned or met since the player last looked. */
     newTag: 'New',
     loading: 'Waking the mimic…',
@@ -74,7 +74,7 @@ export const STRINGS = {
         dash: { name: 'Dash', key: 'Tap ×2', use: '' },
         shadowBolt: { name: 'Shadow Bolt', key: 'Space', use: 'to cast a Shadow Bolt' },
         tentacles: { name: 'Tentacles', key: 'Z', use: 'to grab with your Tentacles' },
-        magnetism: { name: 'Magnetism', key: 'X', use: 'to pull in treasure… and bombs' },
+        magnetism: { name: 'Magnetism', key: 'X', use: 'to pull in treasure… and kegs' },
     },
     boss: {
         name: 'The Flying Demon',
@@ -102,7 +102,7 @@ export const STRINGS = {
     /** What cost the last life, on the results. */
     causes: {
         wasted: (creature: string) => `Let a perfectly good ${creature} go to waste`,
-        bomb: 'Blown apart by a bomb',
+        bomb: 'Blown apart by a powder keg',
         fireball: 'Scorched by a falling fireball',
         boss: 'Burned by the Flying Demon',
         judgment: 'Judged by the dungeon',
@@ -188,7 +188,7 @@ export const STRINGS = {
             treasure_hunter: { name: 'Treasure Hunter', description: 'Collect 3 crowns' },
             dungeon_explorer: { name: 'Dungeon Explorer', description: 'Reach Floor 3 in one run' },
             survivor: { name: 'Survivor', description: 'Last 3 minutes in one run' },
-            bomb_squad: { name: 'Bomb Squad', description: 'Detonate 25 hazards' },
+            bomb_squad: { name: 'Keg Breaker', description: 'Detonate 25 hazards' },
             diamond_collector: { name: 'Diamond Collector', description: 'Collect 10 diamonds' },
             dragon_slayer: { name: 'Dragon Slayer', description: 'Eat 10 dragons' },
             high_score: { name: 'Score Chaser', description: 'Score 4,000 points in one run' },
@@ -215,7 +215,7 @@ export const STRINGS = {
             hazard_warden: { name: 'Hazard Warden', description: 'Detonate 60 hazards' },
             // The secrets also have a hint, shown in place of the description until they're earned.
             feline_felon: { name: 'Feline Felon', description: 'Bring the Ninefold Judgment on yourself', hint: 'Some lives are not yours to take' },
-            hot_snack: { name: 'Hot Snack', description: 'Pull a bomb into your mouth with Magnetism', hint: 'Some meals bite back' },
+            hot_snack: { name: 'Hot Snack', description: 'Pull a keg into your mouth with Magnetism', hint: 'Some meals bite back' },
             hanging_by_a_thread: { name: 'Hanging by a Thread', description: 'Reach a new floor with one heart left', hint: 'One heart is all it takes to go deeper' },
             judged_and_spared: { name: 'Judged and Spared', description: 'Survive the Ninefold Judgment', hint: 'Some sentences can be survived' },
             flawless_hunt: { name: 'Flawless Hunt', description: 'Defeat a boss without losing a heart', hint: 'Hunt the hunter without a scratch' },
@@ -285,7 +285,7 @@ export const STRINGS = {
             { title: 'Feed the mimic', text: 'Creatures fall from above. Catch them in your open mouth: get underneath, or jump to meet them.' },
             { title: 'Waste nothing', text: 'Let a creature hit the floor or smash against your side, and it costs a heart. Run out of hearts and it’s over.' },
             { title: 'Hoard the shinies', text: 'Shiny things fall too. Grab what you can, and don’t worry about the ones you can’t.' },
-            { title: 'Not food', text: 'Not everything that falls is food. Bombs cost a heart if they touch you.' },
+            { title: 'Not food', text: 'Not everything that falls is food. Powder kegs burst on contact and cost a heart.' },
             { title: 'Grow stronger', text: 'Feed well and you’ll grow: bigger and faster as you level up.' },
             { title: 'Go deeper', text: 'Eat your fill to clear each zone and head deeper. The deeper you go, the faster it gets.' },
         ],
@@ -324,7 +324,7 @@ export const STRINGS = {
             cat: { name: 'Cat', text: 'Nobody knows how they got down here.' },
             crown: { name: 'Crown', text: 'Heavy is the head. Heavier the hoard.' },
             diamond: { name: 'Diamond', text: 'The finest treasure in the dungeon.' },
-            bomb: { name: 'Bomb', text: 'Handle with care. Or not at all.' },
+            bomb: { name: 'Powder Keg', text: 'One knock is all it takes.' },
             fireball: { name: 'Fireball', text: 'Some things can’t be stopped. Only avoided.' },
             potion: { name: 'Health Potion', text: 'Tastes awful. Works wonders.' },
             staff: { name: 'Wizard Staff', text: 'Grants the Shadow Bolt.' },
@@ -334,9 +334,9 @@ export const STRINGS = {
         /** The Abilities tab: what each does, and a vague hint while it's still locked. */
         abilities: {
             dash: { text: 'A burst of speed to either side. Double-tap a direction.', hint: '' },
-            shadowBolt: { text: 'Fires a bolt straight up. It destroys what it hits and sets off bombs.', hint: 'Lies somewhere in the dungeon.' },
+            shadowBolt: { text: 'Fires a bolt straight up. It destroys what it hits and sets off powder kegs.', hint: 'Lies somewhere in the dungeon.' },
             tentacles: { text: 'Tentacles curl around the nearest creatures and reel them in. They grab more as you grow.', hint: 'Grows with experience.' },
-            magnetism: { text: 'Pulls in the treasure on screen… and any bombs. Use it with care.', hint: 'Lies deeper in the dungeon.' },
+            magnetism: { text: 'Pulls in the treasure on screen… and any powder kegs. Use it with care.', hint: 'Lies deeper in the dungeon.' },
         },
         lockedName: '???',
     },

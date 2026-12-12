@@ -2,13 +2,13 @@
 
 **Play now: [yest.dev/games/mimic-feeder](https://yest.dev/games/mimic-feeder/)**
 
-Arcade mimic-feeding chaos. Eat creatures, grab shinies, dodge bombs, and unlock powers.
+Arcade mimic-feeding chaos. Eat creatures, grab shinies, dodge powder kegs, and unlock powers.
 
 *Played with a keyboard, on a computer.*
 
 ## How to Play
 
-Creatures fall from above: catch them in the mimic's mouth before they hit the floor. Treasure is worth points, bombs cost a heart, and every second floor ends with a boss. Eat enough to clear each zone and go deeper.
+Creatures fall from above: catch them in the mimic's mouth before they hit the floor. Treasure is worth points, powder kegs cost a heart on contact, and every second floor ends with a boss. Eat enough to clear each zone and go deeper.
 
 | Action | Keys |
 |---|---|

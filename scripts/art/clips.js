@@ -57,7 +57,7 @@ for(const phase of ['fall','land','wait'])add('cat-'+phase,'cat/readability-v3/m
 add('crown','crown/study-v1.html','window.crownArt','rig.draw(c,0,0,t);',{world:[144,144],origin:[72,72],count:48,fps:15});
 add('diamond','diamond/study-v1.html','window.diamondArt','rig.draw(c,0,0,t);',{world:[144,144],origin:[72,72],count:40,fps:10});
 add('potion','potion/study-v1.html','window.potionArt','rig.draw(c,0,0,t);',{world:[160,160],origin:[80,80],count:24,fps:20});
-add('bomb','bomb/study-v2.html','window.bombArt','rig.draw(c,0,0,t);',{world:[192,192],origin:[96,96],count:24,fps:20});
+add('keg-fall','contact-keg/study.html','window.kegArt','rig.draw(c,0,0,t);',{world:[192,192],origin:[96,96],count:24,fps:20});
 add('staff','staff-floor/study-v1.html','window.createStaffFloor(images)','const g=window.staffFloorGeometry;c.rotate(Math.sin(t/3200*Math.PI*2)*.1);c.drawImage(images.staff,-g.centre[0]*g.factor,-g.centre[1]*g.factor,images.staff.width*g.factor,images.staff.height*g.factor);',{world:[192,240],origin:[96,120],count:24,fps:7.5});
 add('staff-portrait', 'staff-floor/study-v1.html', 'null', `
     const height = 940;
@@ -82,7 +82,7 @@ add('fireball-portrait', 'fireball/study-v1.html', 'null', `
         images.core.width * factor, images.core.height * factor);`,
     { world: [128, 144], origin: [64, 72] });
 add('fireballBurst','fireball/study-v1.html','window.createFireballArt(images,window.fireballLayout)','rig.drawImpact(c,0,0,t);',{world:[384,384],origin:[192,280],count:40,fps:30,repeat:0});
-add('bombExplosion','bomb/study-v2.html','window.bombArt','rig.drawExplosion(c,0,0,t);',{world:[512,512],origin:[256,256],count:25,fps:30,repeat:0,pixels:1});
+add('keg-burst','contact-keg/study.html','window.kegArt','rig.drawExplosion(c,0,0,t);',{world:[512,512],origin:[256,256],count:25,fps:30,repeat:0,pixels:1});
 add('shadowBolt','combined-readability/study-v1.html','window.createBossHitSpell(c,{core:images.boltCore,trail:images.boltTrail,cast:images.boltCast,impact:images.boltImpact})','rig.drawBolt(0,0,t);',{world:[128,160],origin:[64,64],count:24,fps:30});
 add('boltHit','combined-readability/study-v1.html','window.createBossHitSpell(c,{core:images.boltCore,trail:images.boltTrail,cast:images.boltCast,impact:images.boltImpact})','rig.drawImpact(0,0,t);',{world:[256,256],origin:[128,128],count:15,fps:30,repeat:0});
 add('cast-flash','combined-readability/study-v1.html','window.createBossHitSpell(c,{core:images.boltCore,trail:images.boltTrail,cast:images.boltCast,impact:images.boltImpact})','rig.drawCast(0,0,t);',{world:[160,160],origin:[80,80],count:6,fps:60,repeat:0});

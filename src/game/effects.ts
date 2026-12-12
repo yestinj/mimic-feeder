@@ -45,7 +45,7 @@ export function explode(scene: Phaser.Scene, kind: 'bomb' | 'fireball', x: numbe
 
 /** Play the burst at a known point of impact. */
 export function hazardBurst(scene: Phaser.Scene, kind: 'bomb' | 'fireball', x: number, y: number): Phaser.GameObjects.Sprite {
-    return artEffect(scene, x, y, kind === 'fireball' ? 'fireballBurst' : 'bombExplosion');
+    return artEffect(scene, x, y, kind === 'fireball' ? 'fireballBurst' : 'keg-burst');
 }
 
 export function splat(scene: Phaser.Scene, x: number, y: number, objectWidth: number): Phaser.GameObjects.Sprite {

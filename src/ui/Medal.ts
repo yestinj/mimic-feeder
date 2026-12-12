@@ -47,7 +47,7 @@ const ICONS: Record<Stat, Icon> = {
     magnets: { key: UI.iconMagnetism },
     catsRescued: CAT,
     detonations: BOMB,
-    destroyed: { key: artTexture('bombExplosion'), frame: '2' },
+    destroyed: { key: artTexture('keg-burst'), frame: '2' },
     bosses: BOSS,
     bolts: { key: firstFrame('shadowBolt'), nudge: { x: -0.07, y: 0 } },
     tentacles: { key: UI.iconTentacles },

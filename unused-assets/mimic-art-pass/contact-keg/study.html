@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact-triggered keg</title>
+<style>
+    body { margin: 20px; background: #211a14; color: #f2e7d0; font: 16px system-ui, sans-serif; }
+    canvas { display: block; max-width: 100%; background: #34281e; }
+</style>
+<h1>Contact-triggered keg</h1>
+<canvas width="512" height="290" aria-label="A glowing keg falls, then splits into wood fragments on contact."></canvas>
+<script src="motion.js"></script>
+<script>
+    const sources = {
+        keg: 'keg-v1.png',
+        flash: '../bomb/components-v1/flash.png',
+        smoke: '../bomb/components-v1/smoke.png',
+    };
+    Promise.all(Object.entries(sources).map(async ([key, source]) => {
+        const image = new Image();
+        image.src = source;
+        await image.decode();
+        return [key, image];
+    })).then(entries => {
+        window.kegArt = window.createKegArt(Object.fromEntries(entries));
+        window.previewReady = true;
+        if (window.captureMode) return;
+        const ctx = document.querySelector('canvas').getContext('2d');
+        const start = performance.now();
+        function frame(now) {
+            const ms = (now - start) % 2200;
+            ctx.clearRect(0, 0, 512, 290);
+            ctx.fillStyle = '#857158';
+            ctx.fillRect(0, 246, 512, 2);
+            if (ms < 1200) window.kegArt.draw(ctx, 256, 55 + ms * 0.118, ms);
+            else window.kegArt.drawExplosion(ctx, 256, 197, ms - 1200);
+            requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+    });
+</script>
+</html>

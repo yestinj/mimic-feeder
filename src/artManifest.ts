@@ -903,27 +903,6 @@ export const ART_CLIPS = {
         ],
         "edgeClippedFrames": []
     },
-    "bomb": {
-        "uniqueFrames": 16,
-        "count": 24,
-        "fps": 20,
-        "repeat": -1,
-        "width": 192,
-        "height": 192,
-        "origin": [
-            96,
-            96
-        ],
-        "pixels": 1.5,
-        "source": "bomb/study-v2.html",
-        "inkBounds": [
-            56,
-            40.666666666666664,
-            136.66666666666666,
-            139.33333333333334
-        ],
-        "edgeClippedFrames": []
-    },
     "staff": {
         "uniqueFrames": 13,
         "count": 24,
@@ -1005,27 +984,6 @@ export const ART_CLIPS = {
             206,
             226,
             280
-        ],
-        "edgeClippedFrames": []
-    },
-    "bombExplosion": {
-        "uniqueFrames": 19,
-        "count": 25,
-        "fps": 30,
-        "repeat": 0,
-        "width": 512,
-        "height": 512,
-        "origin": [
-            256,
-            256
-        ],
-        "pixels": 1,
-        "source": "bomb/study-v2.html",
-        "inkBounds": [
-            218,
-            221,
-            293,
-            291
         ],
         "edgeClippedFrames": []
     },
@@ -1845,6 +1803,48 @@ export const ART_CLIPS = {
             18,
             104.66666666666667,
             126.66666666666667
+        ],
+        "edgeClippedFrames": []
+    },
+    "keg-fall": {
+        "uniqueFrames": 13,
+        "count": 24,
+        "fps": 20,
+        "repeat": -1,
+        "width": 192,
+        "height": 192,
+        "origin": [
+            96,
+            96
+        ],
+        "pixels": 1.5,
+        "source": "contact-keg/study.html",
+        "inkBounds": [
+            52,
+            46,
+            140,
+            146
+        ],
+        "edgeClippedFrames": []
+    },
+    "keg-burst": {
+        "uniqueFrames": 18,
+        "count": 25,
+        "fps": 30,
+        "repeat": 0,
+        "width": 512,
+        "height": 512,
+        "origin": [
+            256,
+            256
+        ],
+        "pixels": 1,
+        "source": "contact-keg/study.html",
+        "inkBounds": [
+            222,
+            218,
+            290,
+            294
         ],
         "edgeClippedFrames": []
     }
