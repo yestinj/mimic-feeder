@@ -7,7 +7,7 @@ import { prefersReducedMotion } from '../motion';
 import { overlaps, type Rect } from '../rules/contact';
 import { JUDGMENT, nextGapCentre, waveFireballs, waveSpeed } from '../rules/judgment';
 import type { Rng } from '../rules/spawner';
-import { explode, shake } from './effects';
+import { hazardBurst, shake } from './effects';
 
 export type JudgmentPhase = 'summoning' | 'attack' | 'ending';
 
@@ -23,6 +23,8 @@ export interface JudgmentHooks {
     mimic(): { rect: Rect; centreX: number; width: number; reach: number };
     /** A fireball hit the mimic (at most once per grace period): it costs a life. */
     hit(): void;
+    /** Places a hit effect on the painted chest. */
+    impactPoint(hazard: Rect): { x: number; y: number };
     /** The phase or wave changed. */
     changed(view: JudgmentView): void;
     /** The apparition has gone: the judgment is over. */
@@ -213,18 +215,19 @@ export class Judgment {
             sprite.y += (fireball.speed * delta) / 1000;
             const rect = { x: sprite.x - half, y: sprite.y - half, width: FIREBALL_SIZE, height: FIREBALL_SIZE };
             if (overlaps(rect, mimic)) {
+                const impact = this.hooks.impactPoint(rect);
                 // Overlapping fireballs only cost one life between them.
                 if (this.damageCooldownMs <= 0) {
                     this.damageCooldownMs = JUDGMENT.damageCooldownMs;
                     shake(this.scene.cameras.main, 9);
                     this.hooks.hit();
                 }
-                this.impact(sprite.x, sprite.y);
+                this.impact(impact.x, impact.y);
                 sprite.destroy();
                 return false;
             }
             if (sprite.y + half >= GROUND_Y) {
-                this.impact(sprite.x, GROUND_Y - half);
+                this.impact(sprite.x, GROUND_Y);
                 sprite.destroy();
                 return false;
             }
@@ -233,7 +236,7 @@ export class Judgment {
     }
 
     private impact(x: number, y: number): void {
-        explode(this.scene, 'fireball', x, y, FIREBALL_SIZE, FIREBALL_SIZE).setDepth(this.fireballDepth + 0.1);
+        hazardBurst(this.scene, 'fireball', x, y).setDepth(this.fireballDepth + 0.1);
         if (this.impactSoundMs <= 0) {
             playSound(this.scene, 'explode');
             this.impactSoundMs = IMPACT_SOUND_MS;

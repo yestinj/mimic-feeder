@@ -27,6 +27,7 @@ import { prefersReducedMotion } from '../motion';
 import { profile, updateProfile } from '../profile';
 import { addTotals, bestsBeaten, bestsWith, recordRun } from '../rules/save';
 import { GUIDE_ENTRIES, type GuideKey } from '../rules/guide';
+import { UI } from '../ui/kit';
 import { TIER_POINTS, newlyEarned, withUnlocked } from '../rules/achievements';
 import { markDiscovered, markIntroduced, wasIntroduced } from '../session';
 import { DEBUG_MODE, PRACTICE_FLOOR, markReady, setDebugApi, setGameView } from '../testHook';
@@ -422,6 +423,7 @@ export class GameScene extends Phaser.Scene {
             playTimeMs: this.run.playTimeMs,
             mimicX: this.mimic.centerX,
             art: {
+                pickupIcons: { staff: this.textures.exists(UI.iconStaff), magnetism: this.textures.exists(UI.iconMagnetism) },
                 mimicClip: String(this.mimic.sprite.getData('artClip')),
                 mimicFrame: String(this.mimic.sprite.frame.name),
                 mimicPaintHeight: this.mimic.visualRect().height,
@@ -445,7 +447,14 @@ export class GameScene extends Phaser.Scene {
             flyingDragons: this.activeObjects().filter((object) => object.flightLeftMs !== null).length,
             waitingCats: this.activeObjects().filter((object) => object.waitedMs !== null && !object.rescued).length,
             boss: this.boss ? { health: this.boss.health, max: this.boss.maxHealth, phase: this.boss.phase, x: this.boss.x, y: this.boss.y, width: this.boss.body.width, height: this.boss.body.height, fireY: this.boss.fireY, paint: this.boss.visualRect() } : null,
-            judgment: this.judgment ? { phase: this.judgment.phase, gap: this.judgment.gap } : null,
+            judgment: this.judgment ? {
+                phase: this.judgment.phase,
+                gap: this.judgment.gap,
+                mimicPaint: this.mimic.visualRect(),
+                fireballContacts: this.children.list.flatMap(sprite =>
+                    sprite instanceof Phaser.GameObjects.Sprite && sprite.getData('artClip') === 'fireballBurst' && sprite.y < GROUND_Y - 1
+                        ? [{ x: sprite.x, y: sprite.y }] : []),
+            } : null,
             boltsCast: this.run.uses.shadowBolt,
             food: this.activeObjects()
                 .filter((object) => isEdible(object.kind) && object.waitedMs === null)
@@ -979,15 +988,19 @@ export class GameScene extends Phaser.Scene {
     }
 
     private burstOnMimic(kind: 'bomb' | 'fireball', hazard: Rect): void {
+        const { x, y } = this.mimicImpactPoint(hazard);
+        hazardBurst(this, kind, x, y).setDepth(DEPTH.effects);
+    }
+
+    private mimicImpactPoint(hazard: Rect): { x: number; y: number } {
         const chest = this.mimic.rect();
         const paint = this.mimic.visualRect();
         // Arcade overlaps can run before the latest body position is drawn.
-        const { x, y } = hazardImpactPoint(hazard, chest, {
+        return hazardImpactPoint(hazard, chest, {
             ...paint,
             x: paint.x + this.mimic.centerX - this.mimic.sprite.x,
             y: paint.y + chest.y + chest.height - this.mimic.sprite.y,
         });
-        hazardBurst(this, kind, x, y).setDepth(DEPTH.effects);
     }
 
     /** A Shadow Bolt struck the boss at (x, y). The last hit wins the fight: points, the death cue, then the next floor. */
@@ -1097,6 +1110,7 @@ export class GameScene extends Phaser.Scene {
                 reach: MIMIC.runSpeed * RUN_SCALE * this.run.growth.speed * (35 / 60),
             }),
             hit: () => this.apply(this.run.judge(), false),
+            impactPoint: hazard => this.mimicImpactPoint(hazard),
             changed: (view) => {
                 if (view.phase === 'ending' && this.judgment?.phase !== 'ending') {
                     this.speak('dungeonRelents');

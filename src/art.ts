@@ -5,6 +5,7 @@ import { ART_CLIPS } from './artManifest';
 import { ASSET_BASE } from './config';
 import { prefersReducedMotion } from './motion';
 import { onProfileChange } from './profile';
+import { UI } from './ui/kit';
 
 export type ArtClip = keyof typeof ART_CLIPS;
 export const artTexture = (clip: ArtClip): string => `art-${clip}`;
@@ -47,8 +48,8 @@ export function loadArt(load: Phaser.Loader.LoaderPlugin): void {
         }
     }
     load.image('art-icon-bolt', 'art/icon-shadow-bolt.png');
-    load.image('art-icon-magnet', 'art/icon-magnetism.png');
-    load.image('art-icon-staff', 'art/icon-staff.png');
+    load.image(UI.iconMagnetism, 'art/icon-magnetism.png');
+    load.image(UI.iconStaff, 'art/icon-staff.png');
 }
 
 export function createArtAnimations(anims: Phaser.Animations.AnimationManager): void {

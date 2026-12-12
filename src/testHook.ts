@@ -21,6 +21,7 @@ export interface GameView {
     readonly mimicX: number;
     /** Runtime art registration, exposed without reaching into Phaser state. */
     readonly art: {
+        readonly pickupIcons: { readonly staff: boolean; readonly magnetism: boolean };
         readonly mimicClip: string;
         readonly mimicFrame: string;
         readonly mimicPaintHeight: number;
@@ -48,7 +49,12 @@ export interface GameView {
     readonly waitingCats: number;
     readonly boss: { readonly health: number; readonly max: number; readonly phase: string; readonly x: number; readonly y: number; readonly width: number; readonly height: number; readonly fireY: number; readonly paint: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } } | null;
     /** The Ninefold Judgment, while it's on. */
-    readonly judgment: { readonly phase: string; readonly gap: number | null } | null;
+    readonly judgment: {
+        readonly phase: string;
+        readonly gap: number | null;
+        readonly mimicPaint: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+        readonly fireballContacts: readonly { readonly x: number; readonly y: number }[];
+    } | null;
     readonly boltsCast: number;
     /** Falling creatures' centres, lowest first (lets a test chase food). */
     readonly food: readonly { readonly x: number; readonly y: number }[];

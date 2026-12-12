@@ -610,6 +610,7 @@ async function checkGame(browser) {
         await page.keyboard.press('Escape');
         const judgedInPlay = await waitForSnapshot((s) => playing(s) && s.game.playTimeMs > judgedUnderMenu.game.playTimeMs);
         assert(judgedInPlay.notices.judgmentSeen === true, 'and it is back once play resumes');
+        await checkJudgmentContact(page, judgedInPlay.game.lives);
         await waitForSnapshot((s) => s.results !== null, 120000);
         assert((await snapshot()).results.cause === 'Judged by the dungeon', 'dying to the Judgment shows as the cause of death');
         // Any key skips the story of the run to the end (it takes a few seconds otherwise).
@@ -818,13 +819,28 @@ async function checkLoading(browser) {
 
     // A sprite that fails once and then arrives: the title, as usual.
     let requests = 0;
-    let { page, errors } = await openPage((p) => p.route('**/assets/art/goblin-fall-0.webp', (route) => (++requests === 1 ? route.abort() : route.continue())));
+    let staffRequests = 0;
+    let magnetRequests = 0;
+    let { page, errors } = await openPage(async p => {
+        await p.route('**/assets/art/goblin-fall-0.webp', route => (++requests === 1 ? route.abort() : route.continue()));
+        await p.route('**/assets/art/icon-magnetism.png', route => (++magnetRequests === 1 ? route.abort() : route.continue()));
+        await p.route('**/assets/art/icon-staff.png', route => {
+            staffRequests += 1;
+            return route.continue();
+        });
+    });
     try {
         await reached(page, 'title');
         assert(requests === 2 && errors.length === 0, `fetches a sprite again when it fails to load (${requests} requests)`);
         const metadataRequests = await page.evaluate(() => performance.getEntriesByType('resource')
             .filter(entry => /\/assets\/art\/[^/]+\.json$/.test(new URL(entry.name).pathname)).length);
         assert(metadataRequests === 0, 'starts with bundled atlas metadata and no separate atlas JSON requests');
+        await page.keyboard.press('Enter');
+        await reached(page, 'game');
+        const pickupIcons = await page.evaluate(() => window.__mimicFeeder.snapshot().game.art.pickupIcons);
+        assert(pickupIcons.staff && pickupIcons.magnetism, 'the UI can use both pickup icons after the Magnetism retry');
+        assert(staffRequests === 1 && magnetRequests === 2,
+            `the Staff icon loads once and Magnetism retries a failed load (${staffRequests} Staff, ${magnetRequests} Magnetism)`);
     } finally {
         await page.close().catch(() => {});
     }
@@ -1045,6 +1061,27 @@ async function checkFallLoops(page) {
         'goblin, dwarf and wraith fall frames move continuously, including at the loop join');
     assert(loops.find(loop => loop.kind === 'dragon').period >= 1,
         'the dragon takes at least a second for a wingbeat during descent');
+}
+
+/** A Judgment fireball that costs a heart visibly bursts on the painted chest. */
+async function checkJudgmentContact(page, startingLives) {
+    const hit = await page.waitForFunction((lives) => {
+        const { game } = window.__mimicFeeder.snapshot();
+        if (!game?.judgment) return false;
+        if (game.lives >= lives) {
+            window.__judgmentPaintBeforeHit = game.judgment.mimicPaint;
+            return false;
+        }
+        return { paint: window.__judgmentPaintBeforeHit, contacts: game.judgment.fireballContacts };
+    }, startingLives, { timeout: 120000 }).then(result => result.jsonValue());
+    const { x, y, width, height } = hit.paint;
+    const onBoundary = hit.contacts.some(burst => {
+        const withinX = burst.x >= x && burst.x <= x + width;
+        const withinY = burst.y >= y && burst.y <= y + height;
+        return (withinX && Math.min(Math.abs(burst.y - y), Math.abs(burst.y - y - height)) <= 2)
+            || (withinY && Math.min(Math.abs(burst.x - x), Math.abs(burst.x - x - width)) <= 2);
+    });
+    assert(onBoundary, `a Judgment fireball bursts on the mimic’s painted edge (${JSON.stringify(hit)})`);
 }
 
 /** Actual rendered edges and lid frames, rather than collision sizes alone. */
