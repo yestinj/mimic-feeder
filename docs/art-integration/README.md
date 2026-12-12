@@ -69,7 +69,7 @@ The complete `npm run check` passes after this revision: lint, strict TypeScript
 
 The next playtest accepted the human motion but found the elves too subtle. Elf arm and leg movement is now stronger, with a wider trailing-cloak movement at the same cycle speed. Humans retain their accepted animation and increase from 1.15 to 1.23 display scale, about 7% larger. Elves remain at 1.05. Collision geometry is unchanged; the existing edge safeguard is retained without further changes.
 
-The latest source proof is `humanoid-readability/motion-v3.mp4` under the [source-study folder](../../unused-assets/mimic-art-pass/humanoid-readability/README.md). Its small row now matches the current display scales. The game captures are `in-game-motion-v5.png` and `in-game-grabbed-motion-v5.png`. Validation for this visual adjustment: `npm test` and `npm run playtest -- --art-feedback` pass, together with the loop, waist-registration and frame-edge checks. The new size assertion fails against the preceding build, and both previous elf motion measurements fall below the stronger motion criterion.
+The small row of the [humanoid motion proof](../../unused-assets/mimic-art-pass/humanoid-readability/motion-study-v1.html) matches the current display scales. The original artwork branch retains the recordings and the gameplay captures. Validation for this visual adjustment: `npm test` and `npm run playtest -- --art-feedback` pass, together with the loop, waist-registration and frame-edge checks. The new size assertion fails against the preceding build, and both previous elf motion measurements fall below the stronger motion criterion.
 
 ## Smaller bomb trial
 
