@@ -1041,6 +1041,10 @@ async function checkArtFeedback(browser) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(() => {
+        const random = Math.random;
+        Math.random = () => window.__artDragonRandom ?? random();
+    });
     const openTitle = async () => {
         await page.goto(GAME_URL + '?test');
         await page.waitForFunction(() => window.__mimicFeeder?.ready.includes('title'), null, { timeout: 60000 });
@@ -1205,6 +1209,34 @@ async function checkArtFeedback(browser) {
         assert(pull.length > 0 && pullElapsed >= 1000
             && pull.every(s => s.lid === 'open' && s.clip.includes('open')),
         'the painted mouth stays open through the full tentacle reach and pull');
+        await openTitle();
+        await startRun();
+        await page.evaluate(() => window.__mimicFeeder.debug.setSpawning(false));
+        await page.keyboard.down('ArrowLeft');
+        try {
+            await page.waitForFunction(() => window.__mimicFeeder.snapshot().game.mimicX < 150);
+        } finally {
+            await page.keyboard.up('ArrowLeft');
+        }
+        await page.evaluate(() => {
+            const hook = window.__mimicFeeder;
+            // A nearly vertical takeoff, heading slightly inward from the left wall.
+            window.__artDragonRandom = 0.505;
+            hook.debug.spawn('dragon', 118);
+        });
+        const nearWallFlight = await page.waitForFunction(() => {
+            const { game } = window.__mimicFeeder.snapshot();
+            const dragon = game?.art.objects.find(object => object.kind === 'dragon');
+            if (!dragon) throw new Error('The dragon disappeared during the wall escape check');
+            if (game.flyingDragons > 0) window.__artDragonTakeoff ??= { time: game.playTimeMs, y: dragon.y };
+            const takeoff = window.__artDragonTakeoff;
+            if (!takeoff) return false;
+            const flightMs = game.playTimeMs - takeoff.time;
+            if (game.flyingDragons > 0 && flightMs < 600) return false;
+            return { flightMs, rise: takeoff.y - dragon.y };
+        }, null, { timeout: 60000 }).then(result => result.jsonValue());
+        assert(nearWallFlight.flightMs >= 600 && nearWallFlight.rise > 100,
+            `a dragon near the wall can sustain an inward escape (${Math.round(nearWallFlight.flightMs)} ms, ${Math.round(nearWallFlight.rise)} px of rise)`);
         assert(errors.length === 0, 'art feedback regression has no page errors');
     } finally { await page.close(); }
 }

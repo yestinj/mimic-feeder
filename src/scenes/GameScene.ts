@@ -877,10 +877,11 @@ export class GameScene extends Phaser.Scene {
             return;
         }
         dragon.flightLeftMs -= delta;
-        const half = dragon.displayWidth / 2;
+        // Atlas padding can reach the wall or ceiling before the dragon does.
+        const half = dragon.body.width / 2;
         if (dragon.flightLeftMs <= 0 || dragon.x - half < 0 || dragon.x + half > DESIGN_WIDTH) {
             dragon.endFlight(this.dropSpeed());
-        } else if (dragon.y - dragon.displayHeight / 2 < 0 && dragon.body.velocity.y < 0) {
+        } else if (dragon.y - dragon.body.height / 2 < 0 && dragon.body.velocity.y < 0) {
             // At the top it carries on sideways.
             dragon.setVelocityY(0);
         }
