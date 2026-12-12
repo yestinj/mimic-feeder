@@ -36,6 +36,7 @@ export class Mimic {
     private holdAjarUntil = 0;
     /** Play time (ms) until which the lid is snapped shut on a bite. */
     private snapUntil = 0;
+    private bitePending = false;
     private action: ArtClip | null = null;
     private actionUntil = 0;
     private clock = 0;
@@ -118,10 +119,9 @@ export class Mimic {
         this.drawScale();
     }
 
-    /** A bite: the lid snaps shut and the supports take a short recoil. */
-    bite(time: number): void {
-        this.snapUntil = time + SNAP_MS;
-        this.animate('mimic-bite', time, 320);
+    /** Close the lid on the next draw after catching food. */
+    bite(): void {
+        this.bitePending = true;
     }
 
     private animate(clip: ArtClip, time: number, duration: number): void {
@@ -193,6 +193,14 @@ export class Mimic {
             }
         }
         this.wasOnGround = onGround;
+
+        if (this.bitePending) {
+            // Arcade can call bite before the scene advances its play clock.
+            // Start the snap on the update that first displays it.
+            this.bitePending = false;
+            this.snapUntil = time + SNAP_MS;
+            this.animate('mimic-bite', time, 320);
+        }
 
         const airborne = !onGround;
         if (time < this.snapUntil) {

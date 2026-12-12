@@ -764,7 +764,7 @@ export class GameScene extends Phaser.Scene {
                 if (isEdible(kind)) {
                     events = this.run.eat(kind);
                 }
-                this.mimic.bite(this.playClock);
+                this.mimic.bite();
                 playSound(this, kind === 'cat' ? 'catMeow' : 'collect');
                 break;
             case 'collect':
@@ -835,7 +835,7 @@ export class GameScene extends Phaser.Scene {
         }
         const kind = target.kind;
         const events = isEdible(kind) ? this.run.eat(kind) : [];
-        this.mimic.bite(this.playClock);
+        this.mimic.bite();
         playSound(this, kind === 'cat' ? 'catMeow' : 'collect');
         target.destroy();
         this.apply(events, false);
